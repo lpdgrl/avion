@@ -8,6 +8,8 @@
 #include <ranges>
 #include <optional>
 #include <cstdint>
+#include <variant>
+#include <functional>
 
 #include "AvionEngineCore/core/object.hpp"
 #include "AvionEngineCore/core/ISceneItem.hpp"
@@ -25,33 +27,8 @@
 #include "AvionEngineCore/core/LightSubsystem/Light.hpp"
 
 
-namespace avion::core::detail
+namespace avion::core::scene::detail
 {
-  // HELPERS FOR DEFINE ATTRIBUTE TYPE
-  template <scene::Attribute A>
-  struct AttributeType;
-
-  template<>
-  struct AttributeType<scene::Attribute::DirectionalLight>
-  {
-    using type = light::DirectionalLight;
-  };
-
-  template<>
-  struct AttributeType<scene::Attribute::PointLight>
-  {
-    using type = light::PointLight;
-  };
-
-  template<>
-  struct AttributeType<scene::Attribute::SpotLight>
-  {
-    using type = light::SpotLight;
-  };
-
-  template<scene::Attribute A>
-  using AttributeType_t = typename AttributeType<A>::type;
-
   template <typename T>
   constexpr std::string TypeObjectToString(T type)
   { 
@@ -91,6 +68,35 @@ namespace avion::core::detail
     }
     return result;
   }
+
+  template <typename F>
+  decltype(auto) DispatchAttributeType(F&& callable, scene::Attribute attribute) noexcept
+  {
+    using namespace core::scene;
+    switch (attribute)
+    {
+      case Attribute::DirectionalLight:
+      {
+        return std::invoke(std::forward<F>(callable), std::type_identity<light::DirectionalLight>{});
+      }
+      case Attribute::PointLight:
+      {
+        return std::invoke(std::forward<F>(callable), std::type_identity<light::PointLight>{});
+      }
+      case Attribute::SpotLight:
+      {
+        return std::invoke(std::forward<F>(callable), std::type_identity<light::SpotLight>{});
+      }
+      case Attribute::Camera:
+      {
+        std::unreachable();
+      }
+      default:
+      {
+        std::unreachable();
+      }
+    }
+  }
 } // namespace avion::core::detail
 
 // Forward declaration
@@ -117,17 +123,28 @@ namespace avion::core {
     using ModelID            = std::uint64_t;
     using MiCounter          = common::MiCounter<scene::EntityID>;
     using EntityStorage      = std::vector<scene::Entity>;
+
     template <typename T>
-    using EntityComponentMap = std::unordered_map<scene::EntityID, T>;
+    using EntityAttribMap = std::unordered_map<scene::EntityID, T>;
+
+    template <typename Tp>
+    using AttribRef = std::reference_wrapper<Tp>;
+
+    using EntityAttribRef = std::variant<std::monostate, 
+     std::reference_wrapper<EntityAttribMap<ModelID>>,
+     std::reference_wrapper<EntityAttribMap<light::DirectionalLight>>,
+     std::reference_wrapper<EntityAttribMap<light::PointLight>>,
+     std::reference_wrapper<EntityAttribMap<light::SpotLight>>,
+     std::reference_wrapper<EntityAttribMap<gfx::Camera>>>;
 
   private:
-    MiCounter                                   m_mi_counter;
-    EntityStorage                               m_entities;
-    EntityComponentMap<ModelID>                 m_entity_models;
-    EntityComponentMap<light::DirectionalLight> m_directional_lights;
-    EntityComponentMap<light::PointLight>       m_point_lights;
-    EntityComponentMap<light::SpotLight>        m_spot_lights;
-    EntityComponentMap<gfx::Camera>             m_cameras;
+    MiCounter                                m_mi_counter;
+    EntityStorage                            m_entities;
+    EntityAttribMap<ModelID>                 m_entity_models;
+    EntityAttribMap<light::DirectionalLight> m_attrib_directional_lights;
+    EntityAttribMap<light::PointLight>       m_attrib_point_lights;
+    EntityAttribMap<light::SpotLight>        m_attrib_spot_lights;
+    EntityAttribMap<gfx::Camera>             m_attrib_cameras;
 
     ModelManager& m_model_manager;
     TextureManager& m_texture_manager;
@@ -154,13 +171,15 @@ namespace avion::core {
     // ВОПРОС: КАК МНЕ ОПРЕДЕЛИТЬ, ЧТО НУЖНО СОЗДАТЬ ОСВЕЩЕНИЕ ИЛИ МОДЕЛЬ ИЛИ КАМЕРУ????
     // Для добавления сущности нужна политика выбора типа сущности??? 
     AV_ATTR_NODISCARD auto CreateEntity(std::string_view name, ModelID model_id) -> std::uint64_t;
-    AV_ATTR_NODISCARD auto AddAttributeToEntity(scene::EntityID id, scene::Attribute attribute) -> bool;
-
     AV_ATTR_NODISCARD auto GetModelID(scene::EntityID id) const noexcept -> std::optional<ModelID>;
+    AV_ATTR_NODISCARD auto AddAttribute(scene::EntityID id, scene::Attribute attribute) -> bool;
+    
+    template <typename Tp, typename Self>
+    AV_ATTR_NODISCARD 
+    decltype(auto) GetAttribute(this Self& self, scene::EntityID id) noexcept;
 
-    AV_ATTR_NODISCARD decltype(auto) GetAttribute(scene::EntityID id, scene::Attribute attribute) const noexcept;
-  
-  
+    AV_ATTR_NODISCARD auto HasAttribute(scene::EntityID id, scene::Attribute attribute) const noexcept -> bool;
+
     AV_ATTR_NODISCARD auto AddItem(LightType type) -> bool;
     AV_ATTR_NODISCARD auto AddItem(const std::string& name) -> bool;
     AV_ATTR_NODISCARD auto AddItem(PrimitiveType type) -> bool;
@@ -184,13 +203,16 @@ namespace avion::core {
     CameraProxy& GetCameraProxy() noexcept { return m_camera.GetProxy(); }
 
   private:
-    template <typename Attribute, typename ComponentMap>
+    AV_ATTR_NODISCARD auto HasAnyAttributes(scene::EntityID id) const noexcept -> bool;
+
+    template <typename Attribute>
     AV_ATTR_NODISCARD
-    auto SettingAttribute(scene::EntityID id, ComponentMap& map) -> bool
+    auto ApplyAttribute(scene::EntityID id) -> bool
     {
-      Attribute attr;
-      map.try_emplace(id, std::move(attr));
-      return true;
+      Attribute attr{};
+      auto& storage = GetAttribStorage<Attribute>();
+      auto [_, result] = storage.try_emplace(id, std::move(attr));
+      return result;
     }
 
     template <typename ContainerType, typename ComponentMap = std::remove_const_t<const ContainerType>>
@@ -209,17 +231,60 @@ namespace avion::core {
       return result;
     }
 
-    template <scene::Attribute attrib>
-    AV_ATTR_NODISCARD
-    auto GetAttributeType() const noexcept
-    {  
-      return std::type_identity<detail::AttributeType_t<attrib>>{};
+    template <typename Tp, typename Self>
+    auto& GetAttribStorage(this Self& self) noexcept
+    {
+      if constexpr (std::is_same_v<Tp, light::DirectionalLight>)
+      {
+        return self.m_attrib_directional_lights;
+      }
+      else if constexpr (std::is_same_v<Tp, light::PointLight>)
+      {
+        return self.m_attrib_point_lights;
+      }
+      else if constexpr (std::is_same_v<Tp, light::SpotLight>)
+      {
+        return self.m_attrib_spot_lights;
+      }
+      else if constexpr (std::is_same_v<Tp, gfx::Camera>)
+      {
+        std::unreachable();
+      }
+      else
+      {
+        static_assert(!sizeof(Tp), "GetAttribStorage(): Unsupported attribute type");
+      }
     }
-    
+
     // factory member func
     std::unique_ptr<ILight> MakeSourceLight(LightType type) const noexcept; 
     std::uint32_t IncAndGetId() noexcept { return ++m_last_scene_item_id; } 
   };
 
+  template <typename Tp, typename Self>
+  AV_ATTR_NODISCARD 
+  decltype(auto) Scene::GetAttribute(this Self& self, scene::EntityID id) noexcept
+  {
+    using RawType = std::conditional_t<
+      std::is_const_v<std::remove_reference_t<Self>>,
+      const Tp,
+      Tp
+    >;
+
+    using ReturnType = std::optional<AttribRef<RawType>>;
+    ReturnType result;
+
+    decltype(auto) storage = self.template GetAttribStorage<Tp>();
+    auto it = storage.find(id);
+    if (it == std::end(storage))
+    {
+      return result;
+    }
+
+    result = AttribRef<RawType>(it->second);
+    return result;
+  }
+
 
 } // namespace avion::core
+

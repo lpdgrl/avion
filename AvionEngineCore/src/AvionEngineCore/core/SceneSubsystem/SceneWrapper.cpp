@@ -7,12 +7,12 @@ namespace avion::core::scene
 
   auto SceneWrapper::AddAttributeToEntity(EntityID id, Attribute attribute) -> bool
   {
-    return m_scene.AddAttributeToEntity(id, attribute);
+    return m_scene.AddAttribute(id, attribute);
   }
 
   auto SceneWrapper::RemoveAttributeToEntity(EntityID id, Attribute attribute) -> bool
   {
-
+    return false;
   }
 
   auto SceneWrapper::GetEntity(EntityID id) -> Entity&

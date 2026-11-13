@@ -8,6 +8,12 @@
 #include "AvionEngineCore/core/ModelManager/ModelManager.hpp"
 #include "AvionEngineCore/core/TextureManager/TextureManager.hpp"
 
+template <typename Tp>
+using AttribRefNonConst = std::optional<std::reference_wrapper<Tp>>;
+
+template <typename Tp>
+using AttribRefConst = std::optional<std::reference_wrapper<const Tp>>;
+
 // GLOBAL VARIABLE !!!
 constexpr std::size_t number_objects{10};
 avion::core::modelmanager::ModelManager mm;
@@ -48,7 +54,6 @@ TEST(Scene, CreateEntity)
 TEST(Scene, GetModelID)
 {
   using namespace avion::core;
-
   {
     std::uint64_t model_id{100};
     Scene scene(number_objects, mm, tm);
@@ -72,3 +77,61 @@ TEST(Scene, GetModelID)
   }
 }
 
+TEST(Scene, AddAttributeToEntity)
+{
+  using namespace avion::core;
+  {
+    std::uint64_t model_id{100};
+    Scene scene(number_objects, mm, tm);
+    auto entity_id = scene.CreateEntity("PointLight", model_id);
+    auto result = scene.AddAttribute(entity_id, scene::Attribute::PointLight);
+    EXPECT_TRUE(result);
+    EXPECT_TRUE(scene.HasAttribute(entity_id, scene::Attribute::PointLight));
+
+    EXPECT_FALSE(scene.AddAttribute(entity_id, scene::Attribute::PointLight));
+    EXPECT_FALSE(scene.AddAttribute(entity_id, scene::Attribute::DirectionalLight));
+  }
+}
+
+TEST(Scene, HasAttribute)
+{
+  using namespace avion::core;
+  {
+    std::uint64_t model_id{100};
+    Scene scene(number_objects, mm, tm);
+    auto entity_id = scene.CreateEntity("PointLight", model_id);
+    auto result = scene.AddAttribute(entity_id, scene::Attribute::PointLight);
+    EXPECT_TRUE(result);
+    
+    EXPECT_TRUE(scene.HasAttribute(entity_id, scene::Attribute::PointLight));
+    EXPECT_FALSE(scene.HasAttribute(entity_id, scene::Attribute::DirectionalLight));
+    EXPECT_FALSE(scene.HasAttribute(entity_id, scene::Attribute::SpotLight));
+  }
+}
+
+TEST(Scene, GetAttribute)
+{  
+  using namespace avion::core;
+  {
+    std::uint64_t model_id{100};
+    Scene scene(number_objects, mm, tm);
+    auto entity_id = scene.CreateEntity("object1", model_id);
+    auto result = scene.AddAttribute(entity_id, scene::Attribute::PointLight);
+
+    decltype(auto) attrib = scene.GetAttribute<light::PointLight>(entity_id);
+    static_assert(std::is_same_v<AttribRefNonConst<light::PointLight>, decltype(attrib)>);
+  }
+
+  {
+    std::uint64_t model_id{100};
+    Scene scene(number_objects, mm, tm);
+    auto entity_id = scene.CreateEntity("object1", model_id);
+    auto result = scene.AddAttribute(entity_id, scene::Attribute::PointLight);
+
+    const Scene& sc = scene;
+    decltype(auto) attrib = sc.GetAttribute<light::PointLight>(entity_id);
+    static_assert(std::is_same_v<AttribRefConst<light::PointLight>, decltype(attrib)>);
+  }
+}
+
+ 

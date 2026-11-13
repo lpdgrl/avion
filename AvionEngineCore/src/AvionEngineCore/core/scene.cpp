@@ -276,7 +276,7 @@ namespace avion::core {
         };
 
         const auto* item_light = static_cast<LightItem*>(item.get());
-        std::string filename(detail::TypeObjectToString(item_light->light_type));
+        std::string filename(scene::detail::TypeObjectToString(item_light->light_type));
         std::array<float, 3> ambient = item_light->light->GetAmbientArray();
         std::array<float, 3> diffuse = item_light->light->GetDiffuseArray();
         std::array<float, 3> specular = item_light->light->GetSpecularArray();
@@ -592,41 +592,46 @@ namespace avion::core {
     return entity_id;
   }
 
-  auto Scene::AddAttributeToEntity(scene::EntityID id, scene::Attribute attribute) -> bool
+  auto Scene::AddAttribute(scene::EntityID id, scene::Attribute attribute) -> bool
   {
     using namespace scene;
-    switch (attribute)
+    if (HasAnyAttributes(id))
     {
-      case Attribute::DirectionalLight:
-      {
-        auto res = SettingAttribute<light::DirectionalLight>(id, m_directional_lights);
-        return true;
-      }
-      case Attribute::PointLight:
-      {
-        auto res = SettingAttribute<light::PointLight>(id, m_point_lights);
-        return true;
-      }
-      case Attribute::SpotLight:
-      {
-        auto res = SettingAttribute<light::SpotLight>(id, m_spot_lights);
-        return true;
-      }
-      case Attribute::Camera:
-      {
-        std::unreachable();
-      }
+      AV_LOG_DEBUG("Scene::AddAttribute: The entity with id " + std::to_string(id) + " already has attribute!");
+      return false;
     }
-    return false;
+    
+    // TODO: in lambda this is ref or copy?
+    bool result = scene::detail::DispatchAttributeType([id, this] <typename Tp> (std::type_identity<Tp>) -> bool
+      {return this->ApplyAttribute<Tp>(id);}, 
+      attribute);
+    return result;
   }
 
   auto Scene::GetModelID(scene::EntityID id) const noexcept -> std::optional<ModelID>
   {
-    return Find<EntityComponentMap<ModelID>>(id, m_entity_models);
+    return Find<EntityAttribMap<ModelID>>(id, m_entity_models);
   }
 
-  decltype(auto) Scene::GetAttribute(scene::EntityID id, scene::Attribute attribute) const noexcept
+  auto Scene::HasAttribute(scene::EntityID id, scene::Attribute attribute) const noexcept -> bool
   {
-    
+    // TODO: in lambda this is ref or copy?
+    return scene::detail::DispatchAttributeType([id, this] <typename Tp>(std::type_identity<Tp>) -> bool 
+      {return this->GetAttribute<Tp>(id) != std::nullopt;}, 
+      attribute);
+  }
+  
+  auto Scene::HasAnyAttributes(scene::EntityID id) const noexcept -> bool
+  {
+    // TODO: in lambda this is ref or copy?
+    auto has_attrib_lambda = [id, this] <typename Tp>(std::type_identity<Tp>) -> bool
+    {
+      return this->GetAttribute<Tp>(id) != std::nullopt;
+    };
+
+    bool result = scene::detail::DispatchAttributeType(has_attrib_lambda, scene::Attribute::DirectionalLight) ||
+      scene::detail::DispatchAttributeType(has_attrib_lambda, scene::Attribute::PointLight) ||
+      scene::detail::DispatchAttributeType(has_attrib_lambda, scene::Attribute::SpotLight);
+    return result; 
   }
 } // namespace avion::core

@@ -22,7 +22,7 @@
         using Texture2dId = std::uint32_t;
 
         IRenderer()  = default;
-        ~IRenderer() = default;
+        virtual ~IRenderer() = default;
 
         virtual void Init(RenderState state, const std::string& font) = 0;
         virtual void ApplyCurrentState(const RenderState& render_state) noexcept = 0;
