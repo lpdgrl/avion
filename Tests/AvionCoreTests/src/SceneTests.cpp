@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <string_view>
+#include <vector>
 
 #include "AvionEngineCore/core/scene.hpp"
 #include "AvionEngineCore/core/SceneSubsystem/SceneWrapper.hpp"
@@ -14,6 +15,10 @@ using AttribRefNonConst = std::optional<std::reference_wrapper<Tp>>;
 template <typename Tp>
 using AttribRefConst = std::optional<std::reference_wrapper<const Tp>>;
 
+using EntityRefNonConst = std::optional<std::reference_wrapper<avion::core::scene::Entity>>;
+using EntityRefConst = std::optional<std::reference_wrapper<const avion::core::scene::Entity>>;
+using EntityStorage = std::vector<avion::core::scene::Entity>;
+
 // GLOBAL VARIABLE !!!
 constexpr std::size_t number_objects{10};
 avion::core::modelmanager::ModelManager mm;
@@ -22,7 +27,6 @@ avion::core::texturemanager::TextureManager tm;
 TEST(Scene, CreateEntity)
 {
   using namespace avion::core;
-
   {
     std::uint64_t model_id{100};
     Scene scene(number_objects, mm, tm);
@@ -51,6 +55,86 @@ TEST(Scene, CreateEntity)
   }
 }
 
+TEST(Scene, GetEntity)
+{
+  using namespace avion::core;
+  {
+    std::uint64_t model_id{100};
+    Scene scene(number_objects, mm, tm);
+    auto entity_id = scene.CreateEntity("object1", model_id);
+    EXPECT_EQ(entity_id, 1);
+
+    auto entity = scene.GetEntity(entity_id);
+    EXPECT_TRUE(entity.has_value());
+    EXPECT_EQ(entity.value().get().entity_id, 1);
+
+    // TODO: добавь проверку имени объекта и модели
+
+    static_assert(std::is_same_v<EntityRefNonConst, decltype(entity)>);
+    static_assert(!(std::is_same_v<EntityRefConst, decltype(entity)>));
+
+    std::uint64_t fake_entity{10};
+    auto bad_entity = scene.GetEntity(fake_entity);
+    EXPECT_FALSE(bad_entity.has_value());
+  }
+
+  {
+    std::uint64_t model_id{100};
+    Scene scene(number_objects, mm, tm);
+    auto entity_id = scene.CreateEntity("object1", model_id);
+    EXPECT_EQ(entity_id, 1);
+
+    const Scene& ref_scene = scene;
+    auto entity = ref_scene.GetEntity(entity_id);
+    EXPECT_TRUE(entity.has_value());
+    EXPECT_EQ(entity.value().get().entity_id, 1);
+
+    static_assert(std::is_same_v<EntityRefConst, decltype(entity)>);
+    static_assert(!(std::is_same_v<EntityRefNonConst, decltype(entity)>));
+  }
+}
+
+TEST(Scene, RemoveEntity)
+{
+  using namespace avion::core;
+  {
+    std::uint64_t model_id{100};
+    Scene scene(number_objects, mm, tm);
+    auto entity_id = scene.CreateEntity("object1", model_id);
+    EXPECT_EQ(scene.GetModelID(entity_id).value_or(0), model_id);
+
+    auto result_rm_entity = scene.RemoveEntity(entity_id);
+    EXPECT_TRUE(result_rm_entity);
+
+    auto result_rm_model_id = scene.GetModelID(entity_id);
+    EXPECT_FALSE(result_rm_model_id.has_value());
+
+    std::uint64_t fake_entity{100};
+    auto result_fake = scene.RemoveEntity(fake_entity);
+    EXPECT_FALSE(result_fake);
+
+    entity_id = scene.CreateEntity("object2", model_id);
+    auto entity =  scene.GetEntity(entity_id);
+    EXPECT_TRUE(entity.has_value() && entity.value().get().entity_id == entity_id);
+    EXPECT_EQ(entity.value().get().entity_id, 2);
+    
+    auto result_add_attribute = scene.AddAttribute(entity_id, scene::Attribute::PointLight);
+    EXPECT_TRUE(result_add_attribute);
+    
+    auto point_light_attr = scene.GetAttribute<light::PointLight>(entity_id);
+    EXPECT_TRUE(point_light_attr.has_value());
+
+    result_rm_entity = scene.RemoveEntity(entity_id);
+    EXPECT_TRUE(result_rm_entity);
+
+    result_rm_model_id = scene.GetModelID(entity_id);
+    EXPECT_FALSE(result_rm_model_id.has_value());
+
+    point_light_attr = scene.GetAttribute<light::PointLight>(entity_id);
+    EXPECT_FALSE(point_light_attr.has_value());
+  }
+}
+
 TEST(Scene, GetModelID)
 {
   using namespace avion::core;
@@ -60,6 +144,7 @@ TEST(Scene, GetModelID)
     auto entity_id = scene.CreateEntity("object1", model_id);
 
     EXPECT_EQ(scene.GetModelID(entity_id).value_or(0), model_id);
+    EXPECT_TRUE(scene.GetModelID(entity_id).has_value());
 
     AV_ATTR_MAYBE_UNUSED std::uint64_t id{};
     for (std::size_t i = 1; i <= 10; ++i)
@@ -77,7 +162,7 @@ TEST(Scene, GetModelID)
   }
 }
 
-TEST(Scene, AddAttributeToEntity)
+TEST(Scene, AddAttribute)
 {
   using namespace avion::core;
   {
@@ -116,9 +201,9 @@ TEST(Scene, GetAttribute)
     std::uint64_t model_id{100};
     Scene scene(number_objects, mm, tm);
     auto entity_id = scene.CreateEntity("object1", model_id);
-    auto result = scene.AddAttribute(entity_id, scene::Attribute::PointLight);
+    AV_ATTR_MAYBE_UNUSED auto result = scene.AddAttribute(entity_id, scene::Attribute::PointLight);
 
-    decltype(auto) attrib = scene.GetAttribute<light::PointLight>(entity_id);
+    AV_ATTR_MAYBE_UNUSED decltype(auto) attrib = scene.GetAttribute<light::PointLight>(entity_id);
     static_assert(std::is_same_v<AttribRefNonConst<light::PointLight>, decltype(attrib)>);
   }
 
@@ -126,12 +211,66 @@ TEST(Scene, GetAttribute)
     std::uint64_t model_id{100};
     Scene scene(number_objects, mm, tm);
     auto entity_id = scene.CreateEntity("object1", model_id);
-    auto result = scene.AddAttribute(entity_id, scene::Attribute::PointLight);
+    AV_ATTR_MAYBE_UNUSED auto result = scene.AddAttribute(entity_id, scene::Attribute::PointLight);
 
     const Scene& sc = scene;
-    decltype(auto) attrib = sc.GetAttribute<light::PointLight>(entity_id);
+    AV_ATTR_MAYBE_UNUSED decltype(auto) attrib = sc.GetAttribute<light::PointLight>(entity_id);
     static_assert(std::is_same_v<AttribRefConst<light::PointLight>, decltype(attrib)>);
   }
 }
+
+TEST(Scene, RemoveAttribute)
+{
+   using namespace avion::core;
+  {
+    std::uint64_t model_id{100};
+    Scene scene(number_objects, mm, tm);
+    auto entity_id = scene.CreateEntity("object1", model_id);
+    auto result_add_attrib = scene.AddAttribute(entity_id, scene::Attribute::PointLight);
+    EXPECT_TRUE(result_add_attrib);
+
+    AV_ATTR_MAYBE_UNUSED decltype(auto) attrib_point_light = scene.GetAttribute<light::PointLight>(entity_id);
+    static_assert(std::is_same_v<AttribRefNonConst<light::PointLight>, decltype(attrib_point_light)>);
+
+    auto result_rm_attrib = scene.RemoveAttribute(entity_id, scene::Attribute::PointLight);
+    EXPECT_TRUE(result_rm_attrib);
+
+    attrib_point_light = scene.GetAttribute<light::PointLight>(entity_id);
+    EXPECT_FALSE(attrib_point_light.has_value());
+
+    result_rm_attrib = scene.RemoveAttribute(entity_id, scene::Attribute::PointLight);
+    EXPECT_FALSE(result_rm_attrib);
+    
+    result_rm_attrib = scene.RemoveAttribute(entity_id, scene::Attribute::DirectionalLight);
+    EXPECT_FALSE(result_rm_attrib);
+
+    result_add_attrib = scene.AddAttribute(entity_id, scene::Attribute::DirectionalLight);
+    EXPECT_TRUE(result_add_attrib);
+    
+    result_rm_attrib = scene.RemoveAttribute(entity_id, scene::Attribute::DirectionalLight);
+    EXPECT_TRUE(result_rm_attrib);
+    
+    decltype(auto) attrib_dir_light = scene.GetAttribute<light::DirectionalLight>(entity_id);
+    EXPECT_FALSE(attrib_dir_light.has_value());
+  }
+}
+
+TEST(Scene, GetEntities)
+{
+  using namespace avion::core;
+ 
+  {
+    std::uint64_t model_id{100};
+    Scene scene(number_objects, mm, tm);
+    AV_ATTR_MAYBE_UNUSED auto entity_id = scene.CreateEntity("object1", model_id);
+
+    AV_ATTR_MAYBE_UNUSED auto& entities = scene.GetEntities();
+    static_assert(std::is_same_v<EntityStorage&, decltype(entities)>);
+
+    AV_ATTR_MAYBE_UNUSED const auto& const_entities = scene.GetEntities();
+    static_assert(std::is_same_v<const EntityStorage&, decltype(const_entities)>);
+  }
+}
+
 
  

@@ -32,6 +32,7 @@ namespace avion::gfx {
     void Init(int width, int height);
     void SetBackendCallback(BackendCallback callback);
     void SetWindowCallback(WindowCallback callback);
+    auto PrepareEntitiesToBackend(Backend& backend, core::Scene const& scene) -> void;  
     void PrepareRenderItems() noexcept;
     void PrepareLightItems(std::vector<GpuLightSource>& light_items)  noexcept;
 

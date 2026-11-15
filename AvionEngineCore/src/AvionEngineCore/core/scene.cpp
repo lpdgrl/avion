@@ -610,7 +610,7 @@ namespace avion::core {
 
   auto Scene::GetModelID(scene::EntityID id) const noexcept -> std::optional<ModelID>
   {
-    return Find<EntityAttribMap<ModelID>>(id, m_entity_models);
+    return FindInComponentMap<EntityAttribMap<ModelID>>(id, m_entity_models);
   }
 
   auto Scene::HasAttribute(scene::EntityID id, scene::Attribute attribute) const noexcept -> bool
@@ -633,5 +633,56 @@ namespace avion::core {
       scene::detail::DispatchAttributeType(has_attrib_lambda, scene::Attribute::PointLight) ||
       scene::detail::DispatchAttributeType(has_attrib_lambda, scene::Attribute::SpotLight);
     return result; 
+  }
+
+  auto Scene::RemoveEntity(scene::EntityID id) -> bool
+  {
+    namespace rng = std::ranges;
+
+    auto it = rng::find_if(m_entities, [&id] (scene::Entity& entity) { return entity.entity_id == id; });
+    if (it == std::end(m_entities))
+    {
+      AV_LOG_INFO(std::format("The entity with id = {} isn't exists in the storage!", id));
+      return false;
+    }
+
+    m_entities.erase(it);
+    m_entity_models.erase(id);
+
+    AV_ATTR_MAYBE_UNUSED auto res_rm_attributes = RemoveAllAttributesEntity(id);
+    
+    return true;
+  }
+
+  auto Scene::RemoveAllAttributesEntity(scene::EntityID id) noexcept -> bool
+  {
+    bool result_rm{};
+
+    if (HasAttribute(id, scene::Attribute::DirectionalLight))
+    {
+      result_rm = RemoveAttribute(id, scene::Attribute::DirectionalLight);
+    }
+
+    else if (HasAttribute(id, scene::Attribute::PointLight))
+    {
+      result_rm = RemoveAttribute(id, scene::Attribute::PointLight);
+    }
+    
+    else if (HasAttribute(id, scene::Attribute::SpotLight))
+    {
+      result_rm = RemoveAttribute(id, scene::Attribute::SpotLight);
+    }
+    return result_rm;
+  }
+
+  auto Scene::RemoveAttribute(scene::EntityID id, scene::Attribute attribute) -> bool
+  {
+    using namespace scene;
+    
+    // TODO: in lambda this is ref or copy?
+    bool result = scene::detail::DispatchAttributeType([id, this] <typename Tp> (std::type_identity<Tp>) -> bool
+      {return this->RemoveAttribute<Tp>(id);}, 
+      attribute);
+    return result;
   }
 } // namespace avion::core

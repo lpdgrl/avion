@@ -29,6 +29,18 @@ namespace avion::gfx {
       m_cb_window = callback;
     }
 
+    auto SceneRenderer::PrepareEntitiesToBackend(Backend& backend, core::Scene const& scene) -> void
+    {
+      using namespace api::backend::detail;
+      const auto& entities = scene.GetEntities();
+
+      for (const auto& entity : entities)
+      {
+        RenderItem render_item;
+        render_item.transform = entity.transform;
+      }
+    }
+
     void SceneRenderer::PrepareRenderItems() noexcept
     {
       using namespace api::backend::detail;

@@ -15,9 +15,17 @@ namespace avion::core::scene
   struct SceneWrapper
   {
     SceneWrapper(Scene& scene);
+
+    SceneWrapper(const Scene& other) = delete;
+    SceneWrapper(Scene&& other) = delete;
+
+    Scene& operator=(const Scene& rhs) = delete;
+    Scene& operator=(Scene&& rhs) = delete;
+
+    ~SceneWrapper() = default;
     
     auto AddAttributeToEntity(EntityID id, Attribute attribute) -> bool;
-    auto RemoveAttributeToEntity(EntityID id, Attribute attribute) -> bool;
+    auto RemoveAttributeFromEntity(EntityID id, Attribute attribute) -> bool;
 
     auto GetEntity(EntityID id) -> Entity&;
 
@@ -27,6 +35,7 @@ namespace avion::core::scene
     {
 
     }
+    
 
     auto GetEntities() -> void;
 

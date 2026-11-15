@@ -63,7 +63,7 @@ namespace avion::core::engine
 
   auto Engine::GetSceneWrapper() -> SceneWrapper
   {
-    return m_impl->GetSceneWrapper();
+    return m_impl->GetSceneWrapperImpl();
   }
 
   Engine::ResManager& Engine::GetResourceManager()

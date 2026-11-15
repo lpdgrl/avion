@@ -130,6 +130,18 @@ namespace avion::core {
     template <typename Tp>
     using AttribRef = std::reference_wrapper<Tp>;
 
+    template <typename Self>
+    using EntityRef = std::reference_wrapper<std::conditional_t<
+      std::is_const_v<std::remove_reference_t<Self>>,
+      const scene::Entity,
+      scene::Entity>>;
+    
+    template <typename Self>
+    using EntityStorageRef = std::conditional_t<
+      std::is_const_v<std::remove_reference_t<Self>>,
+      const EntityStorage,
+      EntityStorage>;
+
     using EntityAttribRef = std::variant<std::monostate, 
      std::reference_wrapper<EntityAttribMap<ModelID>>,
      std::reference_wrapper<EntityAttribMap<light::DirectionalLight>>,
@@ -168,15 +180,21 @@ namespace avion::core {
 
     ~Scene();
 
-    // ВОПРОС: КАК МНЕ ОПРЕДЕЛИТЬ, ЧТО НУЖНО СОЗДАТЬ ОСВЕЩЕНИЕ ИЛИ МОДЕЛЬ ИЛИ КАМЕРУ????
-    // Для добавления сущности нужна политика выбора типа сущности??? 
     AV_ATTR_NODISCARD auto CreateEntity(std::string_view name, ModelID model_id) -> std::uint64_t;
-    AV_ATTR_NODISCARD auto GetModelID(scene::EntityID id) const noexcept -> std::optional<ModelID>;
+    AV_ATTR_NODISCARD auto RemoveEntity(scene::EntityID id) -> bool;
     AV_ATTR_NODISCARD auto AddAttribute(scene::EntityID id, scene::Attribute attribute) -> bool;
+    AV_ATTR_NODISCARD auto RemoveAttribute(scene::EntityID id, scene::Attribute attribute) -> bool;
     
+    template <typename Self>
+    AV_ATTR_NODISCARD auto GetEntity(this Self&& self, scene::EntityID id) noexcept -> std::optional<EntityRef<Self>>;
+
+    template <typename Self>
+    AV_ATTR_NODISCARD auto GetEntities(this Self&& self) noexcept -> EntityStorageRef<Self>&;
+
     template <typename Tp, typename Self>
     AV_ATTR_NODISCARD 
-    decltype(auto) GetAttribute(this Self& self, scene::EntityID id) noexcept;
+    decltype(auto)         GetAttribute(this Self& self, scene::EntityID id) noexcept;
+    AV_ATTR_NODISCARD auto GetModelID(scene::EntityID id) const noexcept -> std::optional<ModelID>;
 
     AV_ATTR_NODISCARD auto HasAttribute(scene::EntityID id, scene::Attribute attribute) const noexcept -> bool;
 
@@ -203,66 +221,90 @@ namespace avion::core {
     CameraProxy& GetCameraProxy() noexcept { return m_camera.GetProxy(); }
 
   private:
+    AV_ATTR_NODISCARD auto RemoveAllAttributesEntity(scene::EntityID id) noexcept -> bool;
+
     AV_ATTR_NODISCARD auto HasAnyAttributes(scene::EntityID id) const noexcept -> bool;
 
     template <typename Attribute>
     AV_ATTR_NODISCARD
-    auto ApplyAttribute(scene::EntityID id) -> bool
-    {
-      Attribute attr{};
-      auto& storage = GetAttribStorage<Attribute>();
-      auto [_, result] = storage.try_emplace(id, std::move(attr));
-      return result;
-    }
+    auto RemoveAttribute(scene::EntityID id) -> bool;
+
+    template <typename Attribute>
+    AV_ATTR_NODISCARD
+    auto ApplyAttribute(scene::EntityID id) -> bool;
 
     template <typename ContainerType, typename ComponentMap = std::remove_const_t<const ContainerType>>
     AV_ATTR_NODISCARD
-    decltype(auto) Find(scene::EntityID id, ComponentMap& map) const
-    {
-      using ReturnType = ComponentMap::mapped_type;
-      std::optional<ReturnType> result;
-      auto iter = map.find(id);
-      if (iter == map.end())
-      {
-        AV_LOG_DEBUG("Scene::Find(EntityID, ComponentMap&): id = " + std::to_string(id) + " isn't exists!");
-        return result;
-      }
-      result = iter->second;
-      return result;
-    }
+    decltype(auto) FindInComponentMap(scene::EntityID id, ComponentMap& map) const;
 
     template <typename Tp, typename Self>
-    auto& GetAttribStorage(this Self& self) noexcept
-    {
-      if constexpr (std::is_same_v<Tp, light::DirectionalLight>)
-      {
-        return self.m_attrib_directional_lights;
-      }
-      else if constexpr (std::is_same_v<Tp, light::PointLight>)
-      {
-        return self.m_attrib_point_lights;
-      }
-      else if constexpr (std::is_same_v<Tp, light::SpotLight>)
-      {
-        return self.m_attrib_spot_lights;
-      }
-      else if constexpr (std::is_same_v<Tp, gfx::Camera>)
-      {
-        std::unreachable();
-      }
-      else
-      {
-        static_assert(!sizeof(Tp), "GetAttribStorage(): Unsupported attribute type");
-      }
-    }
+    AV_ATTR_NODISCARD
+    auto& GetAttribStorage(this Self& self) noexcept;
 
     // factory member func
     std::unique_ptr<ILight> MakeSourceLight(LightType type) const noexcept; 
     std::uint32_t IncAndGetId() noexcept { return ++m_last_scene_item_id; } 
   };
 
+  template <typename Attribute>
+  AV_ATTR_NODISCARD
+  auto Scene::RemoveAttribute(scene::EntityID id) -> bool
+  {
+    auto& storage = GetAttribStorage<Attribute>();
+    auto count_erase = storage.erase(id);
+    return count_erase > 0 ? true : false;
+  }
+
+  template <typename Attribute>
+  auto Scene::ApplyAttribute(scene::EntityID id) -> bool
+  {
+    Attribute attr{};
+    auto& storage = GetAttribStorage<Attribute>();
+    auto [_, result] = storage.try_emplace(id, std::move(attr));
+    return result;
+  }
+
+  template <typename ContainerType, typename ComponentMap>
+  decltype(auto) Scene::FindInComponentMap(scene::EntityID id, ComponentMap& map) const
+  {
+    using ReturnType = ComponentMap::mapped_type;
+    std::optional<ReturnType> result;
+    auto iter = map.find(id);
+    if (iter == map.end())
+    {
+      AV_LOG_DEBUG("Scene::Find(EntityID, ComponentMap&): id = " + std::to_string(id) + " isn't exists!");
+      return result;
+    }
+    result = iter->second;
+    return result;
+  }
+
   template <typename Tp, typename Self>
-  AV_ATTR_NODISCARD 
+  auto& Scene::GetAttribStorage(this Self& self) noexcept
+  {
+    if constexpr (std::is_same_v<Tp, light::DirectionalLight>)
+    {
+      return self.m_attrib_directional_lights;
+    }
+    else if constexpr (std::is_same_v<Tp, light::PointLight>)
+    {
+      return self.m_attrib_point_lights;
+    }
+    else if constexpr (std::is_same_v<Tp, light::SpotLight>)
+    {
+      return self.m_attrib_spot_lights;
+    }
+    else if constexpr (std::is_same_v<Tp, gfx::Camera>)
+    {
+      std::unreachable();
+    }
+    else
+    {
+      static_assert(!sizeof(Tp), "GetAttribStorage(): Unsupported attribute type");
+    }
+  }
+
+  template <typename Tp, typename Self>
   decltype(auto) Scene::GetAttribute(this Self& self, scene::EntityID id) noexcept
   {
     using RawType = std::conditional_t<
@@ -285,6 +327,27 @@ namespace avion::core {
     return result;
   }
 
+  template <typename Self>
+  auto Scene::GetEntity(this Self&& self, scene::EntityID id) noexcept -> std::optional<EntityRef<Self>>
+  {
+    namespace rng = std::ranges;
+    std::optional<EntityRef<Self>> result;
+    
+    auto it = rng::find_if(self.m_entities, [&id] (const scene::Entity& entity) { return entity.entity_id == id; });
+    if (it == std::end(self.m_entities))
+    {
+      AV_LOG_INFO(std::format("The entity with id = {} isn't exists!", id));
+      return result;
+    }
+    result = *it;
+    return result;
+  }
+
+  template <typename Self>
+  auto Scene::GetEntities(this Self&& self) noexcept -> EntityStorageRef<Self>&
+  {
+    return self.m_entities;
+  }
 
 } // namespace avion::core
 

@@ -208,10 +208,10 @@ namespace avion::core::engine
 
   auto Engine::EngineImpl::RemoveEntityFromSceneImpl(std::uint64_t id) -> bool
   {
-    std::unreachable();
+    return m_scene.RemoveEntity(id);
   }
 
-  auto Engine::EngineImpl::GetSceneWrapper() -> SceneWrapper
+  auto Engine::EngineImpl::GetSceneWrapperImpl() -> SceneWrapper
   {
     return SceneWrapper(m_scene);
   }

@@ -76,10 +76,10 @@ namespace avion::core::engine
 
     ResourceRenderSubsystem m_resource_rs;
 
+    RenderAppContainer m_render_app_container;
+
     std::string         m_version_engine = "0.0.1";
     bool                m_is_running = false;
-
-    RenderAppContainer m_render_app_container;
 
     // *************************************************
     // *****************               ***************** 
@@ -110,7 +110,7 @@ namespace avion::core::engine
     auto SaveSceneToJsonImpl() -> void;
     auto LoadSceneFromJsonImpl(const std::string& name) -> void;
 
-    auto GetSceneWrapper() -> SceneWrapper;
+    auto GetSceneWrapperImpl() -> SceneWrapper;
 
 
     // *************************************************
