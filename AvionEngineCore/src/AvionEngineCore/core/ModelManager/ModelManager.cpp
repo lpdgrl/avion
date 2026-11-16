@@ -40,6 +40,17 @@ namespace avion::core::modelmanager
     return m_models_names.contains(name);
   }
 
+  auto ModelManager::GetModel(std::uint64_t model_id) noexcept -> std::optional<ModelReference>
+  {
+    std::optional<ModelReference> result;
+    if (m_models.contains(model_id))
+    {
+      result = m_models.at(model_id);
+      return result;
+    }
+    return result;
+  }
+
   ModelManager::LoadModelResult ModelManager::Load(const std::string& filename)
   {
     LoadModelResult model_load_result;

@@ -209,7 +209,7 @@ namespace avion::core {
     {
       if (item->item_type == ItemType::kObject || item->item_type == ItemType::kPrimitiveObject)
       {
-        auto& transform = item->ptr_model->GetTransform();
+        // auto& transform = item->ptr_model->GetTransform();
         auto& material = item->ptr_model->GetMaterial();
 
         std::optional<std::string> diffuse_texture;
@@ -236,14 +236,14 @@ namespace avion::core {
 
         EntitySerialize entity
         {
-          .transform
-          {
-            .position = {transform.position.x, transform.position.y, transform.position.z},
-            .rotation = {transform.rotation.x, transform.rotation.y, transform.rotation.z},
-            .size = {transform.size.x, transform.size.y, transform.size.z},
-            .rotate_value = transform.value_rotate,
-            .axis_rotate = static_cast<int>(transform.axis)
-          }, 
+          .transform{},
+          // {
+          //   .position = {transform.position.x, transform.position.y, transform.position.z},
+          //   .rotation = {transform.rotation.x, transform.rotation.y, transform.rotation.z},
+          //   .size = {transform.size.x, transform.size.y, transform.size.z},
+          //   .rotate_value = transform.value_rotate,
+          //   .axis_rotate = static_cast<int>(transform.axis)
+          // }, 
           .material 
           {
             .color
@@ -265,15 +265,15 @@ namespace avion::core {
 
       else if (item->item_type == ItemType::kSourceLight)
       {
-        auto&& transform = item->ptr_model->GetTransform();
-        serialization::detail::Transform t
-        {
-          .position = {transform.position.x, transform.position.y, transform.position.z},
-          .rotation = {transform.rotation.x, transform.rotation.y, transform.rotation.z},
-          .size = {transform.size.x, transform.size.y, transform.size.z},
-          .rotate_value = transform.value_rotate,
-          .axis_rotate = static_cast<int>(transform.axis)
-        };
+        // auto&& transform = item->ptr_model->GetTransform();
+        serialization::detail::Transform t{};
+        // {
+        //   .position = {transform.position.x, transform.position.y, transform.position.z},
+        //   .rotation = {transform.rotation.x, transform.rotation.y, transform.rotation.z},
+        //   .size = {transform.size.x, transform.size.y, transform.size.z},
+        //   .rotate_value = transform.value_rotate,
+        //   .axis_rotate = static_cast<int>(transform.axis)
+        // };
 
         const auto* item_light = static_cast<LightItem*>(item.get());
         std::string filename(scene::detail::TypeObjectToString(item_light->light_type));
@@ -422,7 +422,7 @@ namespace avion::core {
       }
 
       auto& added_item = m_storage_items.back();
-      auto&& transform = added_item->ptr_model->GetTransform();
+      // auto&& transform = added_item->ptr_model->GetTransform();
       auto&& material = added_item->ptr_model->GetMaterial();
 
       if (entity.material.diffuse_texture.has_value())
@@ -445,7 +445,7 @@ namespace avion::core {
         }
       }
 
-      transform_lambda(transform, entity.transform);
+      // transform_lambda(transform, entity.transform);
 
       material.shininess = entity.material.shininess;
       material.color.r = entity.material.color.red;
@@ -464,9 +464,9 @@ namespace avion::core {
 
         
         auto* last_light = static_cast<LightItem*>(m_storage_items.back().get());
-        auto& transform = last_light->ptr_model->GetTransform();
+        // auto& transform = last_light->ptr_model->GetTransform();
 
-        transform_lambda(transform, light_ser.transform);
+        // transform_lambda(transform, light_ser.transform);
         last_light->light->SetAmbient(array_to_vec3_light(light_ser.ambient));
         last_light->light->SetDiffuse(array_to_vec3_light(light_ser.diffuse));
         last_light->light->SetSpecular(array_to_vec3_light(light_ser.specular));
@@ -483,9 +483,9 @@ namespace avion::core {
       {
         auto result = AddItem(static_cast<LightType>(light_ser.type));
         auto* last_light = static_cast<LightItem*>(m_storage_items.back().get());
-        auto& transform = last_light->ptr_model->GetTransform();
+        // auto& transform = last_light->ptr_model->GetTransform();
 
-        transform_lambda(transform, light_ser.transform);
+        // transform_lambda(transform, light_ser.transform);
         last_light->light->SetAmbient(array_to_vec3_light(light_ser.ambient));
         last_light->light->SetDiffuse(array_to_vec3_light(light_ser.diffuse));
         last_light->light->SetSpecular(array_to_vec3_light(light_ser.specular));
@@ -505,9 +505,9 @@ namespace avion::core {
       {
         auto result = AddItem(static_cast<LightType>(serialize.type));
         auto* last_light = static_cast<LightItem*>(m_storage_items.back().get());
-        auto& transform = last_light->ptr_model->GetTransform();
+        // auto& transform = last_light->ptr_model->GetTransform();
 
-        transform_lambda(transform, serialize.transform);
+        // transform_lambda(transform, serialize.transform);
         last_light->light->SetAmbient(array_to_vec3_light(serialize.ambient));
         last_light->light->SetDiffuse(array_to_vec3_light(serialize.diffuse));
         last_light->light->SetSpecular(array_to_vec3_light(serialize.specular));

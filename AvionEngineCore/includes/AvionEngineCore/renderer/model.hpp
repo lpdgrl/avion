@@ -47,7 +47,6 @@
 
         std::string   GetFileName() const noexcept;
         auto          GetFileExtension() const noexcept -> std::string;
-        Transform&    GetTransform() noexcept;
         CpuModelData& GetCpuModelData() noexcept;
         MeshRange     GetMeshRange() noexcept;
         Material&     GetMaterial() noexcept;
@@ -55,7 +54,6 @@
 
         auto HasAnimation() const noexcept -> bool;
         const Material&   GetMaterial() const noexcept;
-        const Transform&  GetTransform() const noexcept;
         const CpuModelData&  GetCpuModelData() const noexcept;
 
         void Swap(Model& other) noexcept;
@@ -69,7 +67,7 @@
         std::string m_filename;
         std::string m_file_extension;
         CpuModelData m_cpu_model_data;
-        Transform m_transform;
+        // Transform m_transform;
         Material m_material;
         Animator m_animator;
         bool m_has_animation{};

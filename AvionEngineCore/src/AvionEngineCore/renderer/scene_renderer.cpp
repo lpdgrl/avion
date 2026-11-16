@@ -29,16 +29,26 @@ namespace avion::gfx {
       m_cb_window = callback;
     }
 
-    auto SceneRenderer::PrepareEntitiesToBackend(Backend& backend, core::Scene const& scene) -> void
+    auto SceneRenderer::PrepareEntitiesToRender(core::Scene const& scene) -> std::vector<SceneItemRenderable>
     {
       using namespace api::backend::detail;
       const auto& entities = scene.GetEntities();
+      std::vector<SceneItemRenderable> scene_items;
+      scene_items.reserve(entities.size());
 
       for (const auto& entity : entities)
       {
-        RenderItem render_item;
-        render_item.transform = entity.transform;
+        SceneItemRenderable item
+        {
+          .model_id = scene.GetModelID(entity.entity_id).value_or(0),
+          .transform = entity.transform,
+          .material_override = entity.material_override,
+          .view_matrix = scene.GetCameraData().view_matrix,
+          .view_position = scene.GetCameraData().position
+        };
+        scene_items.emplace_back(std::move(item));
       }
+      return scene_items;
     }
 
     void SceneRenderer::PrepareRenderItems() noexcept
@@ -64,7 +74,7 @@ namespace avion::gfx {
           light_src_renderable.ambient  = light_item->light->GetAmbient();
           light_src_renderable.diffuse  = light_item->light->GetDiffuse();
           light_src_renderable.specular = light_item->light->GetSpecular();
-          light_src_renderable.position = light_item->ptr_model->GetTransform().position;
+          // light_src_renderable.position = light_item->ptr_model->GetTransform().position;
 
           switch(light_item->light_type)
           {
@@ -159,7 +169,7 @@ namespace avion::gfx {
         renderable_item.view_position = camera_data.position;
         renderable_item.model_handler = item->model_handler;
         renderable_item.mesh_range = item->ptr_model->GetMeshRange();
-        renderable_item.transform = item->ptr_model->GetTransform();
+        // renderable_item.transform = item->ptr_model->GetTransform();
 
         if (!light.empty())
         {

@@ -1,4 +1,5 @@
 #include "AvionEngineCore/core/Engine/EngineImpl.hpp"
+#include "AvionEngineCore/core/RenderSubsystem/DecoratorRenderSubsystem.hpp"
 
 namespace avion::core::engine
 {
@@ -94,10 +95,15 @@ namespace avion::core::engine
   void Engine::EngineImpl::RenderImpl()
   {
     m_backend->BeginFrame();
-    for (auto&& app_item : m_render_app_container)
+    for (auto& app_item : m_render_app_container)
     {
       app_item->Render();
     }
+  
+    auto scene_items = m_scene_renderer->PrepareEntitiesToRender(m_scene);
+    rendersubsystem::PrepareItemToDraw(scene_items, 
+      m_model_manager, m_texture_manager, *m_backend.get(), m_resource_rs);
+    
     m_backend->EndFrame();
   }
 

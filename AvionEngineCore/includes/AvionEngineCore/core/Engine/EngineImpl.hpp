@@ -68,9 +68,9 @@ namespace avion::core::engine
     UPtr<ResManager>    m_resman;
     Scene               m_scene;
     Profiler            m_profiler;
+    UPtr<Window>        m_window;
     UPtr<Backend>       m_backend;
     UPtr<SceneRenderer> m_scene_renderer;
-    UPtr<Window>        m_window;
     EventQueue          m_event_queue;
     FileWatcher         m_file_watcher;
 

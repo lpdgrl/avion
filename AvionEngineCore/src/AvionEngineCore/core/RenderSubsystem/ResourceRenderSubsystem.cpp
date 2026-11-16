@@ -76,19 +76,19 @@ namespace avion::core::rendersubsystem
     for (const auto& texture : textures)
     {
       if (auto result = tm.LoadTexture(path_parent / texture.path))
-      {
+      { 
         const auto texture_raw_data = result.value();
-        auto [texture_type, gpu_resource] = backend.CreateTexture2D(texture_raw_data);
-        switch (texture_type)
+        auto [_, gpu_resource] = backend.CreateTexture2D(texture_raw_data);
+        switch (texture.type)
         {
           case txm::detail::TextureType::kDiffuse:
           {
-            material.diffuse_texture.emplace_back(texture_type, gpu_resource);
+            material.diffuse_texture.emplace_back(texture.type, gpu_resource);
             break;
           }
           case txm::detail::TextureType::kSpecular:
           {
-            material.specular_texture.emplace_back(texture_type, gpu_resource);
+            material.specular_texture.emplace_back(texture.type, gpu_resource);
             break;
           }
         }

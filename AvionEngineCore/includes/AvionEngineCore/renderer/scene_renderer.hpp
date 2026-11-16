@@ -1,10 +1,12 @@
 #pragma once 
 
 #include <functional>
+#include <vector>
 
 #include "AvionEngineCore/core/scene.hpp"
 #include "AvionEngineCore/api/backend/backend.hpp"
 #include "AvionEngineCore/core/Animation/Animator.hpp"
+#include "AvionEngineCore/core/SceneSubsystem/SceneItemRenderable.hpp"
 
 namespace avion::gfx {
 
@@ -14,6 +16,7 @@ namespace avion::gfx {
     using RenderItem          = api::backend::Backend::RenderItem;
     using GpuLightSource      = api::backend::Backend::LightSource;
     using Backend             = api::backend::Backend;
+    using SceneItemRenderable = core::scene::SceneItemRenderable;
 
     using BackendCallback     = std::function<void(const RenderItem& render_item)>;
     using WindowCallback      = std::function<float()>;
@@ -32,7 +35,7 @@ namespace avion::gfx {
     void Init(int width, int height);
     void SetBackendCallback(BackendCallback callback);
     void SetWindowCallback(WindowCallback callback);
-    auto PrepareEntitiesToBackend(Backend& backend, core::Scene const& scene) -> void;  
+    auto PrepareEntitiesToRender(core::Scene const& scene) -> std::vector<SceneItemRenderable>;
     void PrepareRenderItems() noexcept;
     void PrepareLightItems(std::vector<GpuLightSource>& light_items)  noexcept;
 

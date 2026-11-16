@@ -15,15 +15,5 @@ namespace avion::core::scene
     return false;
   }
 
-  auto SceneWrapper::GetEntity(EntityID id) -> Entity&
-  {
-
-  }
-
-  auto SceneWrapper::GetEntities() -> void
-  {
-
-  }
-
 
 } // namespace avion::core::scene

@@ -194,6 +194,7 @@ namespace avion::core {
     template <typename Tp, typename Self>
     AV_ATTR_NODISCARD 
     decltype(auto)         GetAttribute(this Self& self, scene::EntityID id) noexcept;
+    
     AV_ATTR_NODISCARD auto GetModelID(scene::EntityID id) const noexcept -> std::optional<ModelID>;
 
     AV_ATTR_NODISCARD auto HasAttribute(scene::EntityID id, scene::Attribute attribute) const noexcept -> bool;
@@ -339,6 +340,7 @@ namespace avion::core {
       AV_LOG_INFO(std::format("The entity with id = {} isn't exists!", id));
       return result;
     }
+
     result = *it;
     return result;
   }

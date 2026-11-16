@@ -46,6 +46,7 @@ namespace avion::core::rendersubsystem
 
   namespace mdm = modelmanager;
   namespace txm = texturemanager;
+  namespace bcknd = api::backend;
   
   class ResourceRenderSubsystem
   {

@@ -1,8 +1,12 @@
 #ifndef AVION_CORE_SUB_SYSTEM_SCENE_WRAPPER_H
 #define AVION_CORE_SUB_SYSTEM_SCENE_WRAPPER_H 1
 
+#include <vector>
+#include <optional>
+
 #include <AvionEngineCore/core/SceneSubsystem/Attribute.hpp>
 #include <AvionEngineCore/core/SceneSubsystem/Entity.hpp>
+#include <AvionEngineCore/core/LightSubsystem/Light.hpp>
 
 // forward declaration
 namespace avion::core
@@ -27,21 +31,40 @@ namespace avion::core::scene
     auto AddAttributeToEntity(EntityID id, Attribute attribute) -> bool;
     auto RemoveAttributeFromEntity(EntityID id, Attribute attribute) -> bool;
 
-    auto GetEntity(EntityID id) -> Entity&;
+    auto GetEntity(EntityID id) noexcept -> std::optional<Entity&>;
 
-    // Which type return???
-    template <typename ReturnType>
-    auto GetAttribute(EntityID id, Attribute attribute) -> ReturnType
-    {
+    template <typename Tp>
+    auto GetAttribute(EntityID id, Attribute attribute) noexcept;
 
-    }
-    
-
-    auto GetEntities() -> void;
+    auto GetEntities() noexcept -> std::vector<Entity>&;
 
     private:
       Scene& m_scene;
   };
+
+  template <typename Tp>
+  auto SceneWrapper::GetAttribute(EntityID id, Attribute attribute) noexcept 
+  {
+    switch (attribute)
+    {
+      case Attribute::DirectionalLight:
+      {
+        return m_scene.template GetAttribute<light::DirectionalLight>(id);
+      }
+      case Attribute::PointLight:
+      {
+        return m_scene.template GetAttribute<light::PointLight>(id);
+      }
+      case Attribute::SpotLight:
+      {
+        return m_scene.template GetAttribute<light::SpotLight>(id);
+      }
+      case Attribute::Camera:
+      {
+        std::unreachable();
+      }
+    }
+  }
 
 } // namespace avion::core::scene
 

@@ -35,6 +35,7 @@
         using ModelId         = std::uint64_t;
         using ModelMap        = std::unordered_map<ModelId, gfx::Model>;
         using NameModelIdMap  = std::unordered_map<std::string, ModelId, StringHash, std::equal_to<>>;
+        using ModelReference  = std::reference_wrapper<gfx::Model>;
 
         struct ModelItem;
 
@@ -80,18 +81,15 @@
         ~ModelManager() = default;
 
         // BEGIN NEW API !!!!
-        AV_ATTR_NODISCARD 
-        auto Load(std::string_view name) -> std::optional<CpuModelData>;
+        AV_ATTR_NODISCARD auto Load(std::string_view name) -> std::optional<CpuModelData>;
 
-        AV_ATTR_NODISCARD
-        auto CreateModel(std::string_view filename, CpuModelData& cpu_model_data, Material& material)
+        AV_ATTR_NODISCARD auto CreateModel(std::string_view filename, CpuModelData& cpu_model_data, Material& material)
           -> ModelId;
 
-        AV_ATTR_NODISCARD
-        auto GetModelID(std::string_view name) const noexcept -> std::optional<ModelId>;
+        AV_ATTR_NODISCARD auto GetModelID(std::string_view name) const noexcept -> std::optional<ModelId>;
+        AV_ATTR_NODISCARD auto GetModel(std::uint64_t model_id) noexcept -> std::optional<ModelReference>;
 
-        AV_ATTR_NODISCARD
-        auto Contains(std::string_view name) const noexcept -> bool;
+        AV_ATTR_NODISCARD auto Contains(std::string_view name) const noexcept -> bool;
         // END NEW API !!!!
 
         LoadModelResult Load(const std::string& filename);
