@@ -39,6 +39,6 @@ namespace avion::core::rendersubsystem
   auto PrepareItemToDraw(std::vector<scene::SceneItemRenderable> const& scene_items, 
     mdm::ModelManager &mm, txm::TextureManager const& tm, bcknd::Backend &backend, ResourceRenderSubsystem const& rrs) -> void;
 
-} // namespace avion::core::rendersystem
+} // namespace avion::core::rendersubsystem
 
 #endif

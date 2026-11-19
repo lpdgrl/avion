@@ -154,12 +154,14 @@ namespace avion::core::assimp::detail
     }
   }
 
-  AssimpModelLoaderImpl::LoadTextureSource AssimpModelLoaderImpl::LoadMaterialTextures(aiMaterial *material, aiTextureType type, std::unordered_set<std::string>& duplicate)
+  AssimpModelLoaderImpl::LoadTextureSource AssimpModelLoaderImpl::LoadMaterialTextures(aiMaterial *material, 
+    aiTextureType type, std::unordered_set<std::string>& duplicate)
   {
     // AV_LOG_DEBUG("AssimpModelLoaderImpl::LoadMaterialTextures");
     LoadTextureSource textures;
 
-    for (size_t i = 0; i < material->GetTextureCount(type); ++i)
+    unsigned int texture_count = material->GetTextureCount(type);
+    for (size_t i = 0; i < texture_count; ++i)
     {
       aiString str;
       material->GetTexture(type, i, &str);

@@ -8,6 +8,7 @@
   #include <string_view>
   #include <optional>
   #include <queue>
+  #include <type_traits>
 
   #include "AvionEngineCore/core/Assimp/AssimpModelLoader.hpp"
   #include "AvionEngineCore/core/resource_manager.hpp"
@@ -35,7 +36,12 @@
         using ModelId         = std::uint64_t;
         using ModelMap        = std::unordered_map<ModelId, gfx::Model>;
         using NameModelIdMap  = std::unordered_map<std::string, ModelId, StringHash, std::equal_to<>>;
-        using ModelReference  = std::reference_wrapper<gfx::Model>;
+
+        template <typename Self>
+        using ModelReference  = std::reference_wrapper<std::conditional_t<
+          std::is_const_v<std::remove_reference_t<Self>>,
+          const gfx::Model,
+          gfx::Model>>;
 
         struct ModelItem;
 
@@ -87,7 +93,18 @@
           -> ModelId;
 
         AV_ATTR_NODISCARD auto GetModelID(std::string_view name) const noexcept -> std::optional<ModelId>;
-        AV_ATTR_NODISCARD auto GetModel(std::uint64_t model_id) noexcept -> std::optional<ModelReference>;
+
+        template <typename Self>
+        AV_ATTR_NODISCARD auto GetModel(this Self& self, auto param) noexcept 
+          -> std::optional<ModelReference<Self>>;
+
+        template <typename Self>
+        AV_ATTR_NODISCARD auto GetModel(this Self& self, std::uint64_t model_id) noexcept 
+          -> std::optional<ModelReference<Self>>;
+
+        template <typename Self>
+        AV_ATTR_NODISCARD auto GetModel(this Self& self, std::string_view name) noexcept 
+          -> std::optional<ModelReference<Self>>;
 
         AV_ATTR_NODISCARD auto Contains(std::string_view name) const noexcept -> bool;
         // END NEW API !!!!
@@ -131,6 +148,50 @@
         Cache                       m_cache;
         std::uint32_t               m_number_copy_models{};
     };
+
+    template <typename Self>
+    auto ModelManager::GetModel(this Self& self, auto param) noexcept 
+      -> std::optional<ModelReference<Self>>
+    {
+      using type_param = decltype(param);
+
+      std::optional<ModelReference<Self>> result;
+      if constexpr (std::is_same_v<std::string_view, type_param>)
+      {
+        result = std::move(self.GetModel(std::forward<type_param>(param)));
+      }
+      else if constexpr (std::is_same_v<std::uint64_t, type_param>)
+      {
+        result = std::move(self.GetModel(std::forward<type_param>(param)));
+      }
+      return result;
+    }
+
+    template <typename Self>
+    auto ModelManager::GetModel(this Self& self, std::string_view name) noexcept 
+      -> std::optional<ModelReference<Self>>
+    {
+      std::optional<ModelReference<Self>> result;
+      if (self.m_models_names.contains(name))
+      {
+        auto model_id = self.m_models_names.at(name);
+        return self.GetModel(model_id);
+      }
+      return result;
+    }
+
+    template <typename Self>
+    auto ModelManager::GetModel(this Self& self, std::uint64_t model_id) noexcept 
+      -> std::optional<ModelReference<Self>>
+    {
+      std::optional<ModelReference<Self>> result;
+      if (self.m_models.contains(model_id))
+      {
+        result = self.m_models.at(model_id);
+        return result;
+      }
+      return result;
+    }
 
     template <typename Self>
     decltype(auto) ModelManager::Get(this Self& self, const std::string& filename) noexcept

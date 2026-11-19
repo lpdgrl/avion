@@ -44,7 +44,7 @@ namespace avion::gfx {
           .transform = entity.transform,
           .material_override = entity.material_override,
           .view_matrix = scene.GetCameraData().view_matrix,
-          .view_position = scene.GetCameraData().position
+          .camera_position = scene.GetCameraData().position
         };
         scene_items.emplace_back(std::move(item));
       }

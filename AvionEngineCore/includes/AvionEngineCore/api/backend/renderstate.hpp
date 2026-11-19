@@ -190,7 +190,8 @@
           && (color_state == rhs.color_state);
       }
     };
-
+    
+    // for load to GPU buffer
     struct MeshData
     {
       std::span<const std::byte> vertices;
@@ -208,6 +209,7 @@
       std::uint64_t offset_weights{};
     };
 
+    // for load to GPU buffer
     struct Texture2dData
     {
       std::uint32_t color_channels = 0;

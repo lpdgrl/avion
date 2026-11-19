@@ -16,11 +16,11 @@
     struct Transform {
       static constexpr float pi = 3.14159265f;
 
-      glm::vec3 position{0.f}; 
-      glm::vec3 rotation{0.f};
+      glm::vec3 position{}; 
+      glm::vec3 rotation{};
       glm::vec3 size{1.f};
 
-      float value_rotate = 0.f;
+      float value_rotate{};
 
       AxisRotate axis = AxisRotate::NONE;
 

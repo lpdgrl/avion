@@ -2,6 +2,10 @@
 
 #include "AvionEngineCore/api/opengl/opengl_renderer.hpp"
 
+#include "AvionEngineCore/core/RenderSubsystem/FrameData/GeometryData.hpp"
+#include "AvionEngineCore/core/RenderSubsystem/FrameData/MaterialData.hpp"
+#include "AvionEngineCore/core/RenderSubsystem/FrameData/LightData.hpp"
+
 namespace avion::api::backend::opengl
 {
 
@@ -69,6 +73,78 @@ namespace avion::api::backend::opengl
     glClearColor(red, blue, green, alpha);
     // TODO: Clear buffers only when he enabled
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+  }
+
+  auto OpenglRenderer::SetViewMatrix(const glm::mat4& view_matrix) -> void
+  {
+    std::string shader_name("model");
+    m_shader_storage.PutData(shader_name, "view", view_matrix);
+  }
+
+  auto OpenglRenderer::SetCameraPosition(const glm::vec3& camera_position) -> void
+  {
+    std::string shader_name("model");
+    m_shader_storage.PutData(shader_name, "view_pos", camera_position);
+  }
+
+  auto OpenglRenderer::SetLightData(const LightData& data) -> void
+  {
+    std::string shader_name("model");
+  }
+
+  auto OpenglRenderer::SetMaterial(const MaterialData& data, const std::uint8_t render_option) -> void
+  {
+    std::string shader_name("model");
+    m_shader_storage.PutData(shader_name, "material.fl_shininess", data.shininess);
+
+    m_shader_storage.PutData(shader_name, "material_type.is_texture", 
+      render_option & std::to_underlying(RenderOption::kSolidColorMaterial) ? false : true
+    );
+
+    if (render_option & std::to_underlying(RenderOption::kSolidColorMaterial)) 
+    {
+      m_shader_storage.PutData(shader_name, "solid_color", data.color);
+    }
+
+    if (render_option & std::to_underlying(RenderOption::kTextureMaterial))
+    { 
+      int num_tex_unit = 0;
+      if (!data.diffuse_material.empty())
+      {
+        BindTexture2D(shader_name, data.diffuse_material, num_tex_unit);
+      }
+      
+      if (!data.specular_material.empty())
+      {
+        BindTexture2D(shader_name, data.specular_material, num_tex_unit);
+      }
+    }
+  }
+
+  auto OpenglRenderer::SetTransform(const Transform& transform) -> void
+  {
+    std::string shader_name("model");
+    m_shader_storage.PutData(shader_name, "model", transform.GetMatrix());
+  }
+
+  auto OpenglRenderer::DrawGeometry(const GeometryData& data) -> void
+  {
+    std::string shader_name("model");
+    m_shader_storage.UseShader(shader_name);
+
+    auto it = m_buffer_storage.find(data.gpu_resource);
+    assert(!(it == m_buffer_storage.end()) && "OpenglRenderer::Draw(RenderItem item): buffer id isn't exists");
+
+    const auto& buffer = it->second;
+    glBindVertexArray(buffer.GetIdVao());
+
+    for (auto& mesh : data.mesh_range)
+    {
+      glDrawElements(GL_TRIANGLES, mesh.index_count, GL_UNSIGNED_INT, 
+        std::bit_cast<void*>(mesh.first_index * sizeof(std::uint32_t))
+      );
+    }
+    glBindVertexArray(0);
   }
 
   std::tuple<std::size_t, std::size_t, std::size_t> OpenglRenderer::Draw(const RenderItem &item) const noexcept

@@ -100,15 +100,38 @@ namespace avion::api::backend
 
   }
 
+  auto Backend::SubmitDrawData(std::vector<DrawData>& draw_data) noexcept -> void
+  {
+    m_curr_frame.draw_data = std::move(draw_data);
+  }
+
+  auto Backend::SubmitViewData(ViewData view_data) noexcept -> void
+  {
+    m_curr_frame.view_data = view_data;
+  }
+
+  auto Backend::SubmitLightData(LightData& light_data) noexcept -> void
+  {
+    m_curr_frame.light_data = light_data;
+  }
+
   void Backend::Draw()
   {
-    while (!m_renderable_queue.empty())
+    std::uint8_t render_option;
+    
+    m_renderer->SetViewMatrix(m_curr_frame.view_data.view_matrix);
+    m_renderer->SetCameraPosition(m_curr_frame.view_data.camera_position);
+    m_renderer->SetLightData(m_curr_frame.light_data);
+
+    for (const auto& data : m_curr_frame.draw_data)
     {
-      auto&& item = m_renderable_queue.front();
-      auto render_stat = m_renderer->Draw(item);
-      m_renderable_queue.pop_front();
-      // Getting rendering stat
-      m_render_stat.Update(std::get<0>(render_stat), std::get<1>(render_stat), std::get<2>(render_stat));
+      if (!data.material_data.diffuse_material.empty())
+      {
+        render_option |= detail::g_MaskRenderOption & std::to_underlying(detail::RenderOption::kTextureMaterial);
+      }
+      m_renderer->SetMaterial(data.material_data, render_option);
+      m_renderer->SetTransform(data.transform);
+      m_renderer->DrawGeometry(data.geometry_data);
     }
   }
 

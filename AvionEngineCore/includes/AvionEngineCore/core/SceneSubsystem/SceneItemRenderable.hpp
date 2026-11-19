@@ -18,7 +18,7 @@ namespace avion::core::scene
     gfx::Transform          transform;
     std::optional<Material> material_override;
     glm::mat4 view_matrix{};
-    glm::vec3 view_position{};
+    glm::vec3 camera_position{};
   };
 } // namespace avion::core::scene
 

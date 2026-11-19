@@ -46,6 +46,7 @@ namespace avion::core::rendersubsystem
     if (Contains(model_id))
     {
       m_gpu_resource_storage.erase(model_id);
+      // TODO: Also need delete from GPU!!!
       return true;
     }
     return false;

@@ -67,7 +67,6 @@
         std::string m_filename;
         std::string m_file_extension;
         CpuModelData m_cpu_model_data;
-        // Transform m_transform;
         Material m_material;
         Animator m_animator;
         bool m_has_animation{};

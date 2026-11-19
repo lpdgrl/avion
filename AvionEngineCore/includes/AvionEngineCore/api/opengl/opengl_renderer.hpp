@@ -17,6 +17,8 @@
     #include "AvionEngineCore/api/opengl/types/OpenglFrameBuffer.hpp"
     #include "AvionEngineCore/api/opengl/types/GLText.hpp"
 
+    #include "AvionEngineCore/core/RenderSubsystem/FrameData/DrawData.hpp"
+
     // TODO: Moving shader to opengl types 
     #include "AvionEngineCore/renderer/shader.hpp"
    
@@ -62,6 +64,7 @@
         void PrepareDraw() const noexcept override;
         // TODO: THIS WAY IS TMP!!
         std::tuple<std::size_t, std::size_t, std::size_t> Draw(const RenderItem& item) const noexcept override; 
+        
         void DrawItem2D(const RenderItem2D& item) const noexcept override;
         void DrawText(const std::string& text, float x, float y, float scale, glm::vec3 color) noexcept override;
 
@@ -78,6 +81,16 @@
 
         OpenglFrameBuffer& GetFrameBuffer(const std::string name);
 
+        auto SetViewMatrix(const glm::mat4& view_matrix) -> void override;
+        auto SetCameraPosition(const glm::vec3& camera_position) -> void override;
+        auto SetLightData(const LightData& data) -> void override;
+        auto SetMaterial(const MaterialData& data, const std::uint8_t render_option) -> void override;
+        auto SetTransform(const Transform& transform) -> void override;
+        auto DrawGeometry(const GeometryData& data) -> void override;
+
+        auto UnBindTexture2D(const TextureHandler handler) const noexcept -> void;
+        void UnBindTexture2D(const MaterialRange& range) const noexcept;
+
       protected:
 
       private:
@@ -92,8 +105,8 @@
 
         void BindTexture2D(const std::string& shader, const MaterialRange& range, int& number) const noexcept;
         auto BindTexture2D(const TextureHandler handler, int& num_texture) const noexcept -> void;
-        void UnBindTexture2D(const MaterialRange& range) const noexcept;
-        auto UnBindTexture2D(const TextureHandler handler) const noexcept -> void;
+        
+        
 
       private:
         DepthState    m_depth_state;
