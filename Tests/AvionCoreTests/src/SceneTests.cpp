@@ -20,16 +20,14 @@ using EntityRefConst = std::optional<std::reference_wrapper<const avion::core::s
 using EntityStorage = std::vector<avion::core::scene::Entity>;
 
 // GLOBAL VARIABLE !!!
-constexpr std::size_t number_objects{10};
-avion::core::modelmanager::ModelManager mm;
-avion::core::texturemanager::TextureManager tm;
+constexpr std::size_t number_objects{10};;
 
 TEST(Scene, CreateEntity)
 {
   using namespace avion::core;
   {
     std::uint64_t model_id{100};
-    Scene scene(number_objects, mm, tm);
+    Scene scene(number_objects);
     auto entity_id = scene.CreateEntity("object1", model_id);
     EXPECT_EQ(entity_id, 1);
 
@@ -60,7 +58,7 @@ TEST(Scene, GetEntity)
   using namespace avion::core;
   {
     std::uint64_t model_id{100};
-    Scene scene(number_objects, mm, tm);
+    Scene scene(number_objects);
     auto entity_id = scene.CreateEntity("object1", model_id);
     EXPECT_EQ(entity_id, 1);
 
@@ -80,7 +78,7 @@ TEST(Scene, GetEntity)
 
   {
     std::uint64_t model_id{100};
-    Scene scene(number_objects, mm, tm);
+    Scene scene(number_objects);
     auto entity_id = scene.CreateEntity("object1", model_id);
     EXPECT_EQ(entity_id, 1);
 
@@ -99,7 +97,7 @@ TEST(Scene, RemoveEntity)
   using namespace avion::core;
   {
     std::uint64_t model_id{100};
-    Scene scene(number_objects, mm, tm);
+    Scene scene(number_objects);
     auto entity_id = scene.CreateEntity("object1", model_id);
     EXPECT_EQ(scene.GetModelID(entity_id).value_or(0), model_id);
 
@@ -140,7 +138,7 @@ TEST(Scene, GetModelID)
   using namespace avion::core;
   {
     std::uint64_t model_id{100};
-    Scene scene(number_objects, mm, tm);
+    Scene scene(number_objects);
     auto entity_id = scene.CreateEntity("object1", model_id);
 
     EXPECT_EQ(scene.GetModelID(entity_id).value_or(0), model_id);
@@ -167,7 +165,7 @@ TEST(Scene, AddAttribute)
   using namespace avion::core;
   {
     std::uint64_t model_id{100};
-    Scene scene(number_objects, mm, tm);
+    Scene scene(number_objects);
     auto entity_id = scene.CreateEntity("PointLight", model_id);
     auto result = scene.AddAttribute(entity_id, scene::Attribute::PointLight);
     EXPECT_TRUE(result);
@@ -183,7 +181,7 @@ TEST(Scene, HasAttribute)
   using namespace avion::core;
   {
     std::uint64_t model_id{100};
-    Scene scene(number_objects, mm, tm);
+    Scene scene(number_objects);
     auto entity_id = scene.CreateEntity("PointLight", model_id);
     auto result = scene.AddAttribute(entity_id, scene::Attribute::PointLight);
     EXPECT_TRUE(result);
@@ -199,7 +197,7 @@ TEST(Scene, GetAttribute)
   using namespace avion::core;
   {
     std::uint64_t model_id{100};
-    Scene scene(number_objects, mm, tm);
+    Scene scene(number_objects);
     auto entity_id = scene.CreateEntity("object1", model_id);
     AV_ATTR_MAYBE_UNUSED auto result = scene.AddAttribute(entity_id, scene::Attribute::PointLight);
 
@@ -209,7 +207,7 @@ TEST(Scene, GetAttribute)
 
   {
     std::uint64_t model_id{100};
-    Scene scene(number_objects, mm, tm);
+    Scene scene(number_objects);
     auto entity_id = scene.CreateEntity("object1", model_id);
     AV_ATTR_MAYBE_UNUSED auto result = scene.AddAttribute(entity_id, scene::Attribute::PointLight);
 
@@ -224,7 +222,7 @@ TEST(Scene, RemoveAttribute)
    using namespace avion::core;
   {
     std::uint64_t model_id{100};
-    Scene scene(number_objects, mm, tm);
+    Scene scene(number_objects);
     auto entity_id = scene.CreateEntity("object1", model_id);
     auto result_add_attrib = scene.AddAttribute(entity_id, scene::Attribute::PointLight);
     EXPECT_TRUE(result_add_attrib);
@@ -261,7 +259,7 @@ TEST(Scene, GetEntities)
  
   {
     std::uint64_t model_id{100};
-    Scene scene(number_objects, mm, tm);
+    Scene scene(number_objects);
     AV_ATTR_MAYBE_UNUSED auto entity_id = scene.CreateEntity("object1", model_id);
 
     AV_ATTR_MAYBE_UNUSED auto& entities = scene.GetEntities();
@@ -272,5 +270,60 @@ TEST(Scene, GetEntities)
   }
 }
 
+TEST(Scene, GetAttributesNonConst)
+{
+  using namespace avion::core;
+  {
+    std::uint64_t num_point_lights{11};
+    std::uint64_t num_directional_lights{5};
+    std::uint64_t num_spot_lights{20};
+    std::uint64_t model_id{100};
+    Scene scene(number_objects);
+    auto entity_id = scene.CreateEntity("object1", model_id);
+    auto result_add_attrib = scene.AddAttribute(entity_id, scene::Attribute::PointLight);
+    EXPECT_TRUE(result_add_attrib);
 
- 
+    for (std::size_t i = 0; i < 10; ++i)
+    {
+      entity_id = scene.CreateEntity("object" + std::to_string(i), model_id + i);
+      result_add_attrib = scene.AddAttribute(entity_id, scene::Attribute::PointLight);
+    }
+
+    auto attributes_point_light = scene.GetAttributes<light::PointLight>();
+    EXPECT_EQ(attributes_point_light.size(), num_point_lights);
+
+    for (std::size_t i = 0; i < 5; ++i)
+    {
+      entity_id = scene.CreateEntity("object" + std::to_string(i), model_id + i);
+      result_add_attrib = scene.AddAttribute(entity_id, scene::Attribute::DirectionalLight);
+    }
+    auto attributes_directional_light = scene.GetAttributes<light::DirectionalLight>();
+    EXPECT_EQ(attributes_directional_light.size(), num_directional_lights);
+
+    for (std::size_t i = 0; i < 20; ++i)
+    {
+      entity_id = scene.CreateEntity("object" + std::to_string(i), model_id + i);
+      result_add_attrib = scene.AddAttribute(entity_id, scene::Attribute::SpotLight);
+    }
+    auto attributes_spot_light = scene.GetAttributes<light::SpotLight>();
+    EXPECT_EQ(attributes_spot_light.size(), num_spot_lights);
+  }
+}
+
+TEST(Scene, GetAttributesConst)
+{
+  using namespace avion::core;
+  {
+    std::uint64_t model_id{100};
+    Scene scene(number_objects);
+    auto entity_id = scene.CreateEntity("object1", model_id);
+    auto result_add_attrib = scene.AddAttribute(entity_id, scene::Attribute::PointLight);
+    EXPECT_TRUE(result_add_attrib);
+
+    const Scene& const_scene = scene;
+
+    decltype(auto) attributes_point_light = const_scene.GetAttributes<light::PointLight>();
+    static_assert(std::is_same_v<std::vector<std::reference_wrapper<const light::PointLight>>, decltype(attributes_point_light)>);
+
+  }
+}

@@ -54,6 +54,13 @@ namespace avion::gfx {
     glUniform4fv(glGetUniformLocation(m_program.GetId(), name.c_str()), 1, &value[0]);
   }
 
+  void Shader::SetValue (const std::string &name, av::math::vec::Vector3<float>& value) const
+  {
+    // TODO: Add new internal representation to Vector3
+    float raw[3] = {value.x, value.y, value.z};
+    glUniform3fv(glGetUniformLocation(m_program.GetId(), name.c_str()), 1, &raw[0]);
+  }
+
   Shader::ShaderProgram Shader::GetID() const noexcept {
       return m_program.GetId();
   }
@@ -69,30 +76,10 @@ namespace avion::gfx {
 
   void Shader::SetValue(const std::string& name, ParamType value) const
   {
-      if (std::holds_alternative<int>(value)) 
-      {
-        SetValue(name, std::get<int>(value));
-      } 
-      else if (std::holds_alternative<bool>(value)) 
-      {
-        SetValue(name, std::get<bool>(value)); 
-      } 
-      else if (std::holds_alternative<float>(value)) 
-      {
-        SetValue(name, std::get<float>(value));
-      } 
-      else if (std::holds_alternative<glm::mat4>(value))
-      {
-        SetValue(name, std::get<glm::mat4>(value));
-      } 
-      else if (std::holds_alternative<glm::vec3>(value)) 
-      {
-        SetValue(name, std::get<glm::vec3>(value));
-      } 
-      else if (std::holds_alternative<glm::vec4>(value)) 
-      {
-        SetValue(name, std::get<glm::vec4>(value));
-      }
+    std::visit([&name, this] (auto&& val) 
+    {
+      SetValue(name, val);
+    }, value);
   }
 
   auto Shader::Reload(std::string_view vertex_code, std::string_view fragment_code) -> void

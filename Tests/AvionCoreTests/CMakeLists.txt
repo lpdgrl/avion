@@ -10,6 +10,7 @@ add_executable(AvionCoreTests
   src/EngineTests.cpp
   src/MiCounterTests.cpp
   src/SceneTests.cpp
+  src/AssetSystemTests.cpp
 )
 
 target_link_libraries(AvionCoreTests

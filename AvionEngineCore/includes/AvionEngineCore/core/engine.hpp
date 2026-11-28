@@ -31,11 +31,17 @@ namespace avion::core
     {
       class FileWatcher;
     }
+    class AssetSystem;
   }
 
   namespace modelmanager
   {
     class ModelManager;
+
+    namespace detail
+    {
+      struct TextureSource;
+    }
   }
 
   namespace texturemanager
@@ -68,6 +74,7 @@ namespace avion::core::engine
     public:
       using Backend             = api::backend::Backend;
       using ResManager          = resman::ResourceManager;
+      using AssetSystem         = resman::AssetSystem;
 
       using SceneRenderer       = gfx::SceneRenderer;
       using SceneWrapper        = scene::SceneWrapper;
@@ -94,10 +101,6 @@ namespace avion::core::engine
       void Shutdown();
 
       void AddRenderApp(std::unique_ptr<IRenderApp>&& u_ptr);
-
-      // Public API for control Scene
-      AV_ATTR_NODISCARD auto AddEntityToScene(std::string_view) -> std::uint64_t;
-      AV_ATTR_NODISCARD auto RemoveEntityFromScene(std::uint64_t id) -> bool;
       
       auto GetSceneWrapper() -> SceneWrapper;
     
@@ -113,8 +116,15 @@ namespace avion::core::engine
       TextureManager& GetTextureManager() noexcept;
       ModelManager&   GetModelManager() noexcept;
       Controller&     GetController() noexcept;
+      auto            GetAssetSystem() noexcept -> AssetSystem&;
 
     private:
+      friend class scene::SceneWrapper;
+      AV_ATTR_NODISCARD auto AddEntityToScene(std::string_view) -> std::uint64_t;
+      AV_ATTR_NODISCARD auto AddEntityToScene(std::string_view, 
+        const std::vector<modelmanager::detail::TextureSource>& raw_texture) -> std::uint64_t;
+      AV_ATTR_NODISCARD auto RemoveEntityFromScene(std::uint64_t id) -> bool;
+
       struct EngineImpl;
       std::unique_ptr<EngineImpl> m_impl;
   };

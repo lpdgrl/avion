@@ -1,4 +1,5 @@
 #include <utility>
+#include <format>
 
 #include "AvionEngineCore/api/opengl/opengl_renderer.hpp"
 
@@ -90,6 +91,56 @@ namespace avion::api::backend::opengl
   auto OpenglRenderer::SetLightData(const LightData& data) -> void
   {
     std::string shader_name("model");
+
+    for (const auto& light : data.directional_light)
+    {
+      m_shader_storage.PutData(shader_name, "light_type.is_dir_light", true);
+      m_shader_storage.PutData(shader_name, "dir_light.direction", light.direction);
+      m_shader_storage.PutData(shader_name, "dir_light.ambient", light.ambient);
+      m_shader_storage.PutData(shader_name, "dir_light.diffuse", light.diffuse);
+      m_shader_storage.PutData(shader_name, "dir_light.specular", light.specular);
+    }
+    
+    if (!data.point_light.empty())
+    {
+      m_shader_storage.PutData(shader_name, "number_point_lights", static_cast<int>(data.point_light.size()));
+    }
+    for (int index = 0; const auto& light : data.point_light)
+    {
+      // TODO: it's non effective method
+      auto point_template = std::format("point_light[{}]", index++);
+
+      m_shader_storage.PutData(shader_name, "light_type.is_point_light", true);
+      m_shader_storage.PutData(shader_name, std::format("{}.position", point_template), light.position);
+      m_shader_storage.PutData(shader_name, std::format("{}.ambient", point_template), light.ambient);
+      m_shader_storage.PutData(shader_name, std::format("{}.diffuse", point_template), light.diffuse);
+      m_shader_storage.PutData(shader_name, std::format("{}.specular", point_template), light.specular);
+      m_shader_storage.PutData(shader_name, std::format("{}.constant", point_template), light.constant);
+      m_shader_storage.PutData(shader_name, std::format("{}.linear", point_template), light.linear);
+      m_shader_storage.PutData(shader_name, std::format("{}.quadratic", point_template), light.quadratic);
+    }
+
+    if (!data.spot_light.empty())
+    {
+      m_shader_storage.PutData(shader_name, "number_spot_lights", static_cast<int>(data.spot_light.size()));
+    }
+    for (int index = 0; const auto& light : data.spot_light)
+    {
+      // TODO: it's non effective method
+      auto spot_template = std::format("spot_light[{}]", index++);
+
+      m_shader_storage.PutData(shader_name, "light_type.is_spot_light", true);
+      m_shader_storage.PutData(shader_name, std::format("{}.position", spot_template), light.position);
+      m_shader_storage.PutData(shader_name, std::format("{}.direction", spot_template), light.direction);
+      m_shader_storage.PutData(shader_name, std::format("{}.ambient", spot_template), light.ambient);
+      m_shader_storage.PutData(shader_name, std::format("{}.diffuse", spot_template), light.diffuse);
+      m_shader_storage.PutData(shader_name, std::format("{}.specular", spot_template), light.specular);
+      m_shader_storage.PutData(shader_name, std::format("{}.constant", spot_template), light.constant);
+      m_shader_storage.PutData(shader_name, std::format("{}.linear", spot_template), light.linear);
+      m_shader_storage.PutData(shader_name, std::format("{}.quadratic", spot_template), light.quadratic);
+      m_shader_storage.PutData(shader_name, std::format("{}.cut_off", spot_template), light.cutoff);
+      m_shader_storage.PutData(shader_name, std::format("{}.outer_cut_off", spot_template), light.outer_cutoff);
+    }
   }
 
   auto OpenglRenderer::SetMaterial(const MaterialData& data, const std::uint8_t render_option) -> void
@@ -98,8 +149,7 @@ namespace avion::api::backend::opengl
     m_shader_storage.PutData(shader_name, "material.fl_shininess", data.shininess);
 
     m_shader_storage.PutData(shader_name, "material_type.is_texture", 
-      render_option & std::to_underlying(RenderOption::kSolidColorMaterial) ? false : true
-    );
+      render_option & std::to_underlying(RenderOption::kTextureMaterial));
 
     if (render_option & std::to_underlying(RenderOption::kSolidColorMaterial)) 
     {
@@ -145,173 +195,6 @@ namespace avion::api::backend::opengl
       );
     }
     glBindVertexArray(0);
-  }
-
-  std::tuple<std::size_t, std::size_t, std::size_t> OpenglRenderer::Draw(const RenderItem &item) const noexcept
-  {
-    m_shader_storage.UpdateStateShadersReloaded("projection", m_projection);
-    
-    using RenderOption = api::backend::detail::RenderOption;
-    using LightType    = api::backend::detail::LightSrcRenderableType;
-
-    std::string shader("model");
-    auto&& buffer_id      = item.model_handler.id;
-    auto&& transform      = item.transform;
-    auto&& mesh_range     = item.mesh_range;
-    auto&& diffuse_range  = item.diffuse_range;
-    auto&& specular_range = item.specular_range;
-    auto&& view_matrix    = item.view_matrix;
-    auto&& view_position  = item.view_position;
-    auto&& model_matrix   = transform.GetMatrix();
-    auto&& solid_color    = item.solid_color;
-    auto&& render_option  = item.render_item_option;
-    auto&& light_src      = item.light_src_renderable;
-    auto&& render_state   = item.render_state;
-    auto&& has_animation  = item.has_animation;
-    auto&& final_bones_matrices = item.final_bones_matrices;
-    auto&& is_material_override = item.is_material_override;
-    auto&& material_diffuse_override = item.material_diffuse_override;
-    auto&& material_specular_override = item.material_specular_override;
-
-    m_shader_storage.PutData(shader, "material.fl_shininess", light_src.shininess);
-
-    m_shader_storage.PutData(shader, "material_type.is_texture", 
-      render_option & static_cast<std::uint8_t>(RenderOption::kSolidColorMaterial) ? false : true
-    );
-
-    if (render_option & static_cast<std::uint8_t>(RenderOption::kSolidColorMaterial)) 
-    {
-      m_shader_storage.PutData(shader, "solid_color", solid_color);
-    }
-
-    if (render_option & static_cast<std::uint8_t>(RenderOption::kLightRenderable))
-    {
-      switch(light_src.light_src_type)
-      {
-        case LightType::kDirLightSrc:
-        {
-          m_shader_storage.PutData(shader, "light_type.is_dir_light", true);
-          m_shader_storage.PutData(shader, "dir_light.direction", light_src.position);
-          m_shader_storage.PutData(shader, "dir_light.ambient", light_src.ambient);
-          m_shader_storage.PutData(shader, "dir_light.diffuse", light_src.diffuse);
-          m_shader_storage.PutData(shader, "dir_light.specular", light_src.specular);
-          break;
-        }
-        case LightType::kPointLightSrc:
-        {
-          for (int i = 0; i < light_src.number_point_light; ++i)
-          {
-            m_shader_storage.PutData(shader, "light_type.is_point_light", true);
-            m_shader_storage.PutData(shader, "number_point_lights", light_src.number_point_light);
-            m_shader_storage.PutData(shader, "point_light["+ std::to_string(i) + "].position", light_src.position);
-            m_shader_storage.PutData(shader, "point_light["+ std::to_string(i) + "].ambient", light_src.ambient);
-            m_shader_storage.PutData(shader, "point_light["+ std::to_string(i) + "].diffuse", light_src.diffuse);
-            m_shader_storage.PutData(shader, "point_light["+ std::to_string(i) + "].specular", light_src.specular);
-            m_shader_storage.PutData(shader, "point_light["+ std::to_string(i) + "].constant", light_src.constant);
-            m_shader_storage.PutData(shader, "point_light["+ std::to_string(i) + "].linear", light_src.linear);
-            m_shader_storage.PutData(shader, "point_light["+ std::to_string(i) + "].quadratic", light_src.quadratic);
-          }
-          break;
-        }
-        case LightType::kSpotLightSrc:
-        { 
-          for (int i = 0; i < light_src.number_spot_light; ++i)
-          {
-            m_shader_storage.PutData(shader, "light_type.is_spot_light", true);
-            m_shader_storage.PutData(shader, "number_spot_lights", light_src.number_spot_light);
-            m_shader_storage.PutData(shader, "spot_light["+ std::to_string(i) + "].position", light_src.position);
-            m_shader_storage.PutData(shader, "spot_light["+ std::to_string(i) + "].direction", light_src.direction);
-            m_shader_storage.PutData(shader, "spot_light["+ std::to_string(i) + "].ambient", light_src.ambient);
-            m_shader_storage.PutData(shader, "spot_light["+ std::to_string(i) + "].diffuse", light_src.diffuse);
-            m_shader_storage.PutData(shader, "spot_light["+ std::to_string(i) + "].specular", light_src.specular);
-            m_shader_storage.PutData(shader, "spot_light["+ std::to_string(i) + "].constant", light_src.constant);
-            m_shader_storage.PutData(shader, "spot_light["+ std::to_string(i) + "].linear", light_src.linear);
-            m_shader_storage.PutData(shader, "spot_light["+ std::to_string(i) + "].quadratic", light_src.quadratic);
-            m_shader_storage.PutData(shader, "spot_light["+ std::to_string(i) + "].cut_off", light_src.cutoff);
-            m_shader_storage.PutData(shader, "spot_light["+ std::to_string(i) + "].outer_cut_off", light_src.outer_cutoff);
-          }
-          break;
-        }
-      }
-    }
-
-    m_shader_storage.PutData(shader, "view", view_matrix);
-    m_shader_storage.PutData(shader, "view_pos", view_position);
-    m_shader_storage.PutData(shader, "model", model_matrix);
-    m_shader_storage.PutData(shader, "has_animation", (has_animation ? true : false));
-
-    if (has_animation)
-    {
-      for (int i = 0; i < final_bones_matrices.size(); ++i)
-      {
-        m_shader_storage.PutData(shader, "final_bones_matrices[" + std::to_string(i) + "]", final_bones_matrices[i]);
-      }
-    }
-    if (render_option & static_cast<std::uint8_t>(RenderOption::kTextureMaterial))
-    { 
-      int num_tex_unit = 0;
-      if (is_material_override)
-      {
-        if (material_diffuse_override.id > 0)
-        {
-          BindTexture2D(material_diffuse_override, num_tex_unit);
-        }
-        if (material_specular_override.id > 0)
-        {
-          BindTexture2D(material_specular_override, num_tex_unit);
-        }
-      }
-      else 
-      {
-        if (!diffuse_range.empty())
-        {
-          BindTexture2D(shader, diffuse_range, num_tex_unit);
-        }
-        
-        if (!specular_range.empty())
-        {
-          BindTexture2D(shader, specular_range, num_tex_unit);
-        }
-      }
-    }
-    m_shader_storage.UseShader(shader);
-
-    auto it = m_buffer_storage.find(buffer_id);
-    assert(!(it == m_buffer_storage.end()) && "OpenglRenderer::Draw(RenderItem item): buffer id isn't exists");
-
-    auto&& buffer = it->second;
-    glBindVertexArray(buffer.GetIdVao());
-
-    std::size_t num_vertex{};
-    std::size_t num_indice{};
-    std::size_t num_draw_calls{};
-    for (auto& m : mesh_range)
-    {
-      glDrawElements(GL_TRIANGLES, m.index_count, GL_UNSIGNED_INT, 
-        std::bit_cast<void*>(m.first_index * sizeof(std::uint32_t))
-      );
-      num_vertex += m.vertex_count;
-      num_indice += m.index_count;
-      ++num_draw_calls;
-    }
-
-    if (render_option & static_cast<std::uint8_t>(RenderOption::kTextureMaterial))
-    {
-      if (is_material_override)
-      {
-        UnBindTexture2D(material_diffuse_override);
-        UnBindTexture2D(material_diffuse_override);
-      }
-      else 
-      {
-        UnBindTexture2D(diffuse_range);
-        UnBindTexture2D(specular_range);
-      }
-    }
-
-    glBindVertexArray(0);
-
-    return std::make_tuple(num_vertex, num_indice, num_draw_calls);
   }
 
   void OpenglRenderer::DrawItem2D(const RenderItem2D& item) const noexcept

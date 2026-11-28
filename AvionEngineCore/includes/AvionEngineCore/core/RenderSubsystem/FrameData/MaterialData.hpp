@@ -17,6 +17,7 @@ namespace avion::core::rendersubsystem::detail
 
     glm::vec3 color{0.729f, 0.729f, 0.729f};
     float shininess{};
+    material::MaterialType type = material::MaterialType::kUnSpecified;
   };
 
 } // namespace avion::core::rendersubsystem::detail

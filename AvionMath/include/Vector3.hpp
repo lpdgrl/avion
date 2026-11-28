@@ -15,7 +15,7 @@ namespace av::math::vec
 
     Vector3() = default;
     explicit  Vector3(const T& value) : x(value), y(value), z(value) {}
-    explicit  Vector3(T xx, T yy, T zz) : x(xx), y(yy), z(zz) {} 
+    Vector3(T xx, T yy, T zz) : x(xx), y(yy), z(zz) {} 
     
     constexpr Vector3(const Vector3<T>& other) = default;
     Vector3(Vector3<T>&& other) noexcept = default;

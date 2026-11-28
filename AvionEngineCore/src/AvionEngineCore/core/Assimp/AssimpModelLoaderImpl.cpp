@@ -194,6 +194,8 @@ namespace avion::core::assimp::detail
         return TextureType::kSpecular;
       }
     }
+    std::unreachable();
+    return TextureType::kUnknown;
   }
 
   auto AssimpModelLoaderImpl::SetVertexBoneDataToDefault(Vertex& vertex) noexcept -> void

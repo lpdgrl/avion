@@ -1,7 +1,7 @@
 #ifndef AVION_CORE_LIGHT_SUBSYSTEM_LIGHT_H
 #define AVION_CORE_LIGHT_SUBSYSTEM_LIGHT_H 1
 
-#include "../../../../../AvionMath/include/Vector3.hpp"
+#include <Vector3.hpp>
 
 namespace avion::core::light
 {

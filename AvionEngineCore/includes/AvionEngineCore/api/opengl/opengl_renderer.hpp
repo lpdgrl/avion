@@ -62,9 +62,7 @@
         void Init(RenderState state, const std::string& font) override;
         void ApplyCurrentState(const RenderState& render_state) noexcept override;
         void PrepareDraw() const noexcept override;
-        // TODO: THIS WAY IS TMP!!
-        std::tuple<std::size_t, std::size_t, std::size_t> Draw(const RenderItem& item) const noexcept override; 
-        
+              
         void DrawItem2D(const RenderItem2D& item) const noexcept override;
         void DrawText(const std::string& text, float x, float y, float scale, glm::vec3 color) noexcept override;
 

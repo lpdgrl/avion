@@ -9,6 +9,7 @@
 // forward declaration
 namespace avion::core
 { 
+  class Scene;
   namespace modelmanager
   {
     namespace detail
@@ -36,9 +37,10 @@ namespace avion::api::backend
 
 namespace avion::core::rendersubsystem
 {
-  auto PrepareItemToDraw(std::vector<scene::SceneItemRenderable> const& scene_items, 
-    mdm::ModelManager &mm, txm::TextureManager const& tm, bcknd::Backend &backend, ResourceRenderSubsystem const& rrs) -> void;
-
+  auto SubmitDrawData(std::vector<scene::SceneItemRenderable> const& scene_items, 
+    mdm::ModelManager &mm, bcknd::Backend &backend, ResourceRenderSubsystem const& rrs) -> void;
+  auto SubmitCameraData(core::Scene const& scene, bcknd::Backend &backend) -> void;
+  auto SubmitLightData(std::vector<core::scene::LightItem> const& light_items, bcknd::Backend& backend) -> void;
 } // namespace avion::core::rendersubsystem
 
 #endif

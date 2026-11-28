@@ -7,10 +7,10 @@
   #include "AvionEngineCore/macro.h"
   #include "AvionEngineCore/core/material.hpp"
   #include "AvionEngineCore/core/ModelManager/ModelData.hpp"
-  #include "AvionEngineCore/core/TextureManager/TextureManager.hpp"
   #include "AvionEngineCore/renderer/transform.hpp"
   #include "AvionEngineCore/core/Animation/Animator.hpp"
   #include "AvionEngineCore/core/Animation/Animation.hpp"
+  #include "AvionEngineCore/core/TextureManager/TextureHandler.hpp"
 
   namespace avion::core::resman
   {
@@ -25,7 +25,7 @@
         using ResManager      = core::resman::ResourceManager;
         using CpuModelData    = core::modelmanager::detail::CpuModelData;
         using Transform       = gfx::Transform;
-        using TextureHandler  = core::texturemanager::TextureManager::TextureHandler;
+        using TextureHandler  = core::texturemanager::detail::TextureHandler;
         using MeshRange       = std::span<core::modelmanager::detail::MeshRange>;
         using Material        = core::material::Material;
         using Color           = glm::vec3;

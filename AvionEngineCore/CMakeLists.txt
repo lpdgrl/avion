@@ -92,6 +92,7 @@ add_library(${ENGINE_PROJECT_NAME} SHARED
   src/AvionEngineCore/core/FileSystem/FileReader.cpp
 
   src/AvionEngineCore/core/ResourceManager/FileWatcher.cpp
+  src/AvionEngineCore/core/ResourceManager/AssetSystem.cpp
 
   src/AvionEngineCore/core/RenderSubsystem/ResourceRenderSubsystem.cpp
   src/AvionEngineCore/core/RenderSubsystem/DecoratorRenderSubsystem.cpp
@@ -137,6 +138,12 @@ target_compile_features(${ENGINE_PROJECT_NAME} PUBLIC cxx_std_26)
 
 # target_compile_options(${ENGINE_PROJECT_NAME} PRIVATE -fconcepts-diagnostics-depth=4)
 
-message(STATUS "FINAL include dirs:")
-get_target_property(tmp_inc ${ENGINE_PROJECT_NAME} INCLUDE_DIRECTORIES)
-message(STATUS "${tmp_inc}")
+# message(STATUS "FINAL include dirs:")
+# get_target_property(tmp_inc ${ENGINE_PROJECT_NAME} INCLUDE_DIRECTORIES)
+# message(STATUS "${tmp_inc}")
+
+# get_target_property(math_includes
+#     AvionMath INTERFACE_INCLUDE_DIRECTORIES
+# )
+
+# message(STATUS "Math includes: ${math_includes}")

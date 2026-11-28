@@ -1,4 +1,6 @@
 #include "AvionEngineCore/api/backend/backend.hpp"
+#include "AvionEngineCore/core/material.hpp"
+#include "AvionEngineCore/macro.h"
 
 namespace avion::api::backend
 {
@@ -112,22 +114,25 @@ namespace avion::api::backend
 
   auto Backend::SubmitLightData(LightData& light_data) noexcept -> void
   {
-    m_curr_frame.light_data = light_data;
+    m_curr_frame.light_data = std::move(light_data);
   }
 
   void Backend::Draw()
   {
-    std::uint8_t render_option;
-    
     m_renderer->SetViewMatrix(m_curr_frame.view_data.view_matrix);
     m_renderer->SetCameraPosition(m_curr_frame.view_data.camera_position);
     m_renderer->SetLightData(m_curr_frame.light_data);
 
     for (const auto& data : m_curr_frame.draw_data)
     {
-      if (!data.material_data.diffuse_material.empty())
+      std::uint8_t render_option{}; 
+      if (data.material_data.type == core::material::MaterialType::kTexture)
       {
         render_option |= detail::g_MaskRenderOption & std::to_underlying(detail::RenderOption::kTextureMaterial);
+      }
+      else if (data.material_data.type == core::material::MaterialType::kRegular)
+      {
+        render_option |= detail::g_MaskRenderOption & std::to_underlying(detail::RenderOption::kSolidColorMaterial);
       }
       m_renderer->SetMaterial(data.material_data, render_option);
       m_renderer->SetTransform(data.transform);
@@ -161,11 +166,6 @@ namespace avion::api::backend
     m_renderer->ApplyCurrentState(state);
   }
 
-  void Backend::SubmitRenderableItem(RenderItem item) noexcept
-  {
-    m_renderable_queue.emplace_back(std::move(item));
-  }
-
   auto Backend::ReloadChangedShaders(const std::vector<EventChangedFiles>& events) noexcept -> void
   {
     if (events.empty())
@@ -189,7 +189,6 @@ namespace avion::api::backend
 
   void Backend::CompileAndLoadShaders()
   {
-    auto& shaders = m_resman.GetShaderPaths();
     // TODO: Initialization shaders and register them
     std::string simple_light("simple_light");
     std::string model("model");

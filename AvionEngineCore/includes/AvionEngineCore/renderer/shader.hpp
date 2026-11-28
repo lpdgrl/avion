@@ -15,6 +15,8 @@
 #include "AvionEngineCore/api/opengl/types/GLShader.hpp"
 #include "AvionEngineCore/api/opengl/types/GLShaderProgram.hpp"
 
+#include <Vector3.hpp>
+
 #include "AvionEngineCore/core/FileSystem/FileReader.hpp"
 
 #include "AvionEngineCore/macro.h"
@@ -22,7 +24,8 @@
 namespace avion::gfx {
   static constexpr std::size_t kSizeShaderData = 32;
 
-  using ParamType = std::variant<glm::mat4, glm::vec4, glm::vec3, glm::vec2, float, int, bool>;
+  using ParamType = std::variant<av::math::vec::Vector3<float>, glm::mat4, 
+    glm::vec4, glm::vec3, glm::vec2, float, int, bool>;
 
   struct ShaderParam {
     std::string name;
@@ -61,6 +64,7 @@ namespace avion::gfx {
     void SetValue (const std::string &name, glm::mat4& value) const;
     void SetValue (const std::string &name, glm::vec3& value) const;
     void SetValue (const std::string &name, glm::vec4& value) const;  
+    void SetValue (const std::string &name, av::math::vec::Vector3<float>& value) const;
 
   private:
     api::backend::opengl::GLShaderProgram m_program;

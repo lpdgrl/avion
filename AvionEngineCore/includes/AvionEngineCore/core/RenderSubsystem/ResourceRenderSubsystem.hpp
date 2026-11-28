@@ -17,6 +17,7 @@ namespace avion::core
     {
       struct CpuModelData;
       struct TextureSource;
+      enum class PrimitiveType : uint8_t;
     }
     class ModelManager;
   }
@@ -61,10 +62,16 @@ namespace avion::core::rendersubsystem
       ~ResourceRenderSubsystem() = default;
 
       AV_ATTR_NODISCARD
-      auto PrepareResource(std::string_view path_to_resource, 
+      auto PrepareResource(std::string_view name_resource, std::string_view path_to_resource, 
         api::backend::Backend& backend, 
         mdm::ModelManager& mm, 
         txm::TextureManager& tm) -> std::uint64_t;
+
+      AV_ATTR_NODISCARD
+      auto PrepareResource(std::string_view name, bcknd::Backend& backend, mdm::ModelManager& mm, mdm::detail::PrimitiveType type) -> std::uint64_t;
+      AV_ATTR_NODISCARD
+      auto PrepareResource(std::string_view name, bcknd::Backend& backend, mdm::ModelManager& mm, txm::TextureManager& tm, 
+        mdm::detail::PrimitiveType type, const std::vector<mdm::detail::TextureSource>& raw_texture) -> std::uint64_t;
 
       AV_ATTR_NODISCARD
       auto Get(detail::ModelId model_id) const noexcept -> detail::GpuResource;
@@ -79,6 +86,9 @@ namespace avion::core::rendersubsystem
     private:
       auto LoadCpuModelData(std::string_view path_to_model, 
         mdm::ModelManager& mm) -> mdm::detail::CpuModelData;
+      
+      auto LoadModelTextures(const std::vector<mdm::detail::TextureSource>& textures, txm::TextureManager& tm, api::backend::Backend& backend) -> material::Material;
+      
       auto LoadModelTextures(std::string_view parent_path, 
         std::vector<mdm::detail::TextureSource>& textures, 
         txm::TextureManager& tm, 

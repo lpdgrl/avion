@@ -14,18 +14,22 @@
 #include "AvionEngineCore/api/backend/IRenderApp.hpp"
 
 #include "AvionEngineCore/core/Common/EventQueue.hpp"
+
 #include "AvionEngineCore/core/ResourceManager/FileWatcher.hpp"
+#include "AvionEngineCore/core/ResourceManager/AssetSystem.hpp"
 
 #include "AvionEngineCore/core/RenderSubsystem/ResourceRenderSubsystem.hpp"
 
 #include "AvionEngineCore/core/SceneSubsystem/SceneWrapper.hpp"
 
-
 namespace avion::core::engine
 {
+  static const char* root_path = "/home/lpdgrl/Project/code/avion/assets";
   struct Engine::EngineImpl
   {
     static constexpr int kObjectsCreate = 1000;
+    
+    using EntityID = std::uint64_t;
     
     template <typename T>
     using UPtr = std::unique_ptr<T>;
@@ -39,30 +43,34 @@ namespace avion::core::engine
 
     using Window              = core::Window;
     using ModelManager        = core::modelmanager::ModelManager;
+    using TextureSource       = core::modelmanager::detail::TextureSource;
     using TextureManager      = core::texturemanager::TextureManager;
 
     using IRenderApp          = core::common::IRenderApp;
     using RenderAppContainer  = std::vector<UPtr<IRenderApp>>;
 
     using EventQueue          = core::common::EventQueue;
+
     using FileWatcher         = core::resman::filewatcher::FileWatcher;
+    using AssetSystem         = core::resman::AssetSystem;
 
     using Controller          = avion::controller::Controller;
 
     using ResourceRenderSubsystem = core::rendersubsystem::ResourceRenderSubsystem;
     
     EngineImpl();
-    EngineImpl(const Engine& other) = delete;
-    EngineImpl(Engine&& other) = delete;
+    EngineImpl(const EngineImpl& other) = delete;
+    EngineImpl(EngineImpl&& other) = delete;
 
-    EngineImpl& operator=(const Engine& rhs) = delete;
-    EngineImpl& operator=(Engine&& rhs) = delete;
+    EngineImpl& operator=(const EngineImpl& rhs) = delete;
+    EngineImpl& operator=(EngineImpl&& rhs) = delete;
 
     ~EngineImpl();
     
     // TODO: NOW IT ISN'T SAFE THREAD
     // EventManager        m_event_manager;
-
+    
+    AssetSystem         m_asset_system;
     TextureManager      m_texture_manager;
     ModelManager        m_model_manager;
     UPtr<ResManager>    m_resman;
@@ -102,10 +110,12 @@ namespace avion::core::engine
     // ************************************************* 
 
     AV_ATTR_NODISCARD 
-    auto AddEntityToSceneImpl(std::string_view) -> std::uint64_t;
+    auto AddEntityToSceneImpl(std::string_view) -> EntityID;
+    AV_ATTR_NODISCARD
+    auto AddEntityToSceneImpl(std::string_view, const std::vector<TextureSource>& raw_texture) -> EntityID;
 
     AV_ATTR_NODISCARD
-    auto RemoveEntityFromSceneImpl(std::uint64_t id) -> bool;
+    auto RemoveEntityFromSceneImpl(EntityID id) -> bool;
 
     auto SaveSceneToJsonImpl() -> void;
     auto LoadSceneFromJsonImpl(const std::string& name) -> void;
@@ -128,14 +138,24 @@ namespace avion::core::engine
     TextureManager& GetTextureManagerImpl() noexcept;
     ModelManager&   GetModelManagerImpl() noexcept;
     Controller&     GetControllerImpl() noexcept;
+    auto            GetAssetSystem() noexcept -> AssetSystem&;
 
     private:
       void LoopImpl();
-      void SettingInternalCallbacksImpl();
       void ProcessEventsImpl() noexcept;
+
+      AV_ATTR_NODISCARD
+      auto IsPrimitiveType(std::string_view name) const noexcept -> bool;
+      AV_ATTR_NODISCARD
+      auto GetPrimitiveType(std::string_view name) const noexcept -> modelmanager::detail::PrimitiveType;
 
     // *** PREPARE RESOURCE ***
       AV_ATTR_NODISCARD
       auto LoadResource(std::string_view name) -> std::uint64_t; 
+      AV_ATTR_NODISCARD
+      auto LoadResource(std::string_view name, modelmanager::detail::PrimitiveType type) -> std::uint64_t;
+      AV_ATTR_NODISCARD
+      auto LoadResource(std::string_view name, modelmanager::detail::PrimitiveType type, const std::vector<TextureSource>& raw_texture) 
+        -> std::uint64_t;
   };
 }

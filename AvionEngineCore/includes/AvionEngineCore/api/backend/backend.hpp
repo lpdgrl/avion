@@ -3,7 +3,6 @@
 
   #include <string>
   #include <cassert>
-  #include <deque>
   #include <vector>
 
   #include "AvionEngineCore/api/backend/RenderItem.hpp"
@@ -14,7 +13,7 @@
 
   #include "AvionEngineCore/core/resource_manager.hpp"
   #include "AvionEngineCore/core/profiler.hpp"
-  #include "AvionEngineCore/macro.h"
+
 
   #include "AvionEngineCore/core/Common/EventQueue.hpp"
 
@@ -103,7 +102,6 @@
         auto DrawTiles(const std::vector<RenderItem2D>& tiles) -> void;
         auto DrawText(const std::string& text, float x, float y, float scale, glm::vec3 color) -> void;
         auto DrawOutliner(const RenderItem2D& item) noexcept -> void;
-        void SubmitRenderableItem(RenderItem item) noexcept;
 
         // GPU Objects
         ModelHandler CreateModel(CpuModelData& cpu_model_data);
@@ -146,7 +144,6 @@
         RenderState m_default_state;
         RenderAPI m_api;
 
-        RenderableQueue m_renderable_queue;
         Frame m_curr_frame;
 
         RenderStatistics& m_render_stat;

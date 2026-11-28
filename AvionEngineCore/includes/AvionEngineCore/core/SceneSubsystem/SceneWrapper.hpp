@@ -3,15 +3,29 @@
 
 #include <vector>
 #include <optional>
+#include <string_view>
+#include <cstdint>
 
 #include <AvionEngineCore/core/SceneSubsystem/Attribute.hpp>
 #include <AvionEngineCore/core/SceneSubsystem/Entity.hpp>
-#include <AvionEngineCore/core/LightSubsystem/Light.hpp>
+#include <AvionEngineCore/core/LightSubsystem/Light.hpp> 
+#include <AvionEngineCore/core/ModelManager/ModelData.hpp>
+#include "AvionEngineCore/core/scene.hpp"
 
 // forward declaration
 namespace avion::core
 {
   class Scene;
+  
+  namespace engine
+  {
+    class Engine;
+  }
+
+  namespace modelmanager::detail
+  {
+    struct TextureSource;
+  }
 } 
 
 namespace avion::core::scene
@@ -28,42 +42,26 @@ namespace avion::core::scene
 
     ~SceneWrapper() = default;
     
-    auto AddAttributeToEntity(EntityID id, Attribute attribute) -> bool;
-    auto RemoveAttributeFromEntity(EntityID id, Attribute attribute) -> bool;
+    AV_ATTR_NODISCARD auto AddEntityToScene(core::engine::Engine& engine, std::string_view) -> std::uint64_t;
+    AV_ATTR_NODISCARD auto AddEntityToScene(core::engine::Engine& engine, std::string_view name, 
+      const std::vector<modelmanager::detail::TextureSource>& raw_texture) -> std::uint64_t;
+    AV_ATTR_NODISCARD auto RemoveEntityFromScene(core::engine::Engine& engine, std::uint64_t id) -> bool;
+    AV_ATTR_NODISCARD auto AddAttributeToEntity(EntityID id, Attribute attribute) -> bool;
+    AV_ATTR_NODISCARD auto RemoveAttributeFromEntity(EntityID id, Attribute attribute) -> bool;
 
     auto GetEntity(EntityID id) noexcept -> std::optional<Entity&>;
 
     template <typename Tp>
-    auto GetAttribute(EntityID id, Attribute attribute) noexcept;
-
-    auto GetEntities() noexcept -> std::vector<Entity>&;
+    auto GetAttribute(EntityID id) noexcept;
 
     private:
       Scene& m_scene;
   };
 
   template <typename Tp>
-  auto SceneWrapper::GetAttribute(EntityID id, Attribute attribute) noexcept 
+  auto SceneWrapper::GetAttribute(EntityID id) noexcept 
   {
-    switch (attribute)
-    {
-      case Attribute::DirectionalLight:
-      {
-        return m_scene.template GetAttribute<light::DirectionalLight>(id);
-      }
-      case Attribute::PointLight:
-      {
-        return m_scene.template GetAttribute<light::PointLight>(id);
-      }
-      case Attribute::SpotLight:
-      {
-        return m_scene.template GetAttribute<light::SpotLight>(id);
-      }
-      case Attribute::Camera:
-      {
-        std::unreachable();
-      }
-    }
+    return m_scene.template GetAttribute<Tp>(id);
   }
 
 } // namespace avion::core::scene
