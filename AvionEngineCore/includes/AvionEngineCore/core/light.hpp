@@ -2,7 +2,6 @@
 #define AVION_CORE_LIGHT_H 
 
   #include "../../glm/glm.hpp"
-  #include "AvionEngineCore/core/object.hpp"
 
   #include <array>
   #include <memory>
@@ -16,14 +15,6 @@
           glm::vec3 diffuse;
           glm::vec3 specular;
       }; */ 
-
-      class ILight;
-
-      struct LightParams {
-          ILight* light;
-          Color color;
-          Size size;
-      };
 
       // Non-Virtual-Interface (NVI) idiom
       class ILight {

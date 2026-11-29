@@ -1,4 +1,5 @@
 #include "AvionEngineCore/core/light.hpp"
+#include "AvionEngineCore/macro.h"
 
 namespace avion::core {
   glm::vec3 ILight::GetAmbient() const {
