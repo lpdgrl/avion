@@ -4,7 +4,9 @@
 #include <unordered_map>
 #include <cstdint>
 #include <string_view>
+#include <string>
 #include <vector>
+#include <filesystem>
 
 #include "AvionEngineCore/macro.h"
 
@@ -25,6 +27,11 @@ namespace avion::core
   namespace texturemanager
   {
     class TextureManager;
+
+    namespace detail
+    {
+      enum class TextureType;
+    }
   }
 
   namespace material
@@ -55,7 +62,8 @@ namespace avion::core::rendersubsystem
   namespace mdm = modelmanager;
   namespace txm = texturemanager;
   namespace bcknd = api::backend;
-  
+  namespace fs = std::filesystem;
+
   class ResourceRenderSubsystem
   {
     public:
@@ -89,13 +97,13 @@ namespace avion::core::rendersubsystem
 
       AV_ATTR_NODISCARD auto LoadCpuModelData(std::string_view path_to_model, mdm::ModelManager& mm) -> mdm::detail::CpuModelData;
 
-      auto LoadTexture(const mdm::detail::TextureSource& texture_src, 
-        material::Material& material, bcknd::Backend& backend, txm::TextureManager& tm) -> void; 
+      auto LoadTexture(const fs::path& path, bcknd::Backend& backend, txm::TextureManager& tm) -> std::optional<detail::GpuResource>;
+      auto AttachTexture(material::Material& material, txm::detail::TextureType type, detail::GpuResource resource) const noexcept -> void; 
 
     private:
       const resman::AssetSystem& m_asset_system;
-      std::unordered_map<std::uint64_t, std::uint64_t> m_gpu_resource_storage;
-
+      std::unordered_map<std::uint64_t, detail::GpuResource> m_gpu_resource_storage;
+      std::unordered_map<std::string, detail::GpuResource> m_texture_resources;
   };
 
 } // namespace avion::core::rendersystem

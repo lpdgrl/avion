@@ -8,10 +8,10 @@ namespace avion::core::texturemanager
   {
     using namespace std::literals;
     std::optional<TextureData> result;
-    if (Contains(path.filename().string()))
+    if (auto it_texture = m_texture_map.find(path.string()); it_texture != m_texture_map.cend())
     {
       AV_LOG_ERROR(std::format("TextureManager::LoadTexture: The Texture {} is already stored!", path.filename()));
-      return std::nullopt;
+      result;
     }
 
     auto [it_texture, inserted]  = m_texture_map.try_emplace(path.filename().string(), path.string());

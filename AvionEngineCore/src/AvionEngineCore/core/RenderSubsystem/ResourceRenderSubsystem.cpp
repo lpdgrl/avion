@@ -82,25 +82,39 @@ namespace avion::core::rendersubsystem
     return model_data;
   }
 
-  auto ResourceRenderSubsystem::LoadTexture(const mdm::detail::TextureSource& texture_src, 
-    material::Material& material, bcknd::Backend& backend, txm::TextureManager& tm) -> void
+  auto ResourceRenderSubsystem::LoadTexture(const fs::path& path, bcknd::Backend& backend, txm::TextureManager& tm) 
+    -> std::optional<detail::GpuResource>
   {
-    if (auto result = tm.LoadTexture(texture_src.path); result.has_value())
+    std::optional<detail::GpuResource> resource;
+    if (auto it_texture = m_texture_resources.find(path.string()); it_texture != m_texture_resources.end())
+    {
+      resource = it_texture->second;
+      return resource;
+    }
+
+    if (auto result = tm.LoadTexture(path); result.has_value())
     { 
       const auto texture_raw_data = result.value();
       auto [_, gpu_resource] = backend.CreateTexture2D(texture_raw_data);
-      switch (texture_src.type)
+      m_texture_resources.try_emplace(path.string(), gpu_resource);
+      resource = gpu_resource;
+    }
+    return resource;
+  }
+
+  auto ResourceRenderSubsystem::AttachTexture(material::Material& material, txm::detail::TextureType type, detail::GpuResource resource) const noexcept -> void
+  {
+    switch (type)
+    {
+      case txm::detail::TextureType::kDiffuse:
       {
-        case txm::detail::TextureType::kDiffuse:
-        {
-          material.diffuse_texture.emplace_back(texture_src.type, gpu_resource);
-          break;
-        }
-        case txm::detail::TextureType::kSpecular:
-        {
-          material.specular_texture.emplace_back(texture_src.type, gpu_resource);
-          break;
-        }
+        material.diffuse_texture.emplace_back(type, resource);
+        break;
+      }
+      case txm::detail::TextureType::kSpecular:
+      {
+        material.specular_texture.emplace_back(type, resource);
+        break;
       }
     }
   }
@@ -114,9 +128,12 @@ namespace avion::core::rendersubsystem
     material.shininess = 32.f;
     material.type = (textures.empty()) ? material::MaterialType::kRegular : material::MaterialType::kTexture;
 
-    for (const auto& texture : textures)
-    {
-      LoadTexture(texture, material, backend, tm);
+    for (const auto& source : textures)
+    { 
+      if (auto resource = LoadTexture(source.path, backend, tm))
+      {
+        AttachTexture(material, source.type, *resource);
+      }
     }
     return material;
   }
