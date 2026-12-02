@@ -21,7 +21,7 @@ namespace avion::core::modelmanager
     CpuModelData& cpu_model_data, 
     Material& material) -> ModelId
   {
-    auto id = m_mi_counter.GetValueAfterIncrease();
+    const auto id = m_mi_counter.GetValueAfterIncrease();
 
     m_models.try_emplace(id, filename, cpu_model_data, material, cpu_model_data.has_animation);
     m_models_names.try_emplace(filename.data(), id);

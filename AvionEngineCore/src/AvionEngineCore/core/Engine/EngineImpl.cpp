@@ -11,6 +11,7 @@ namespace avion::core::engine
   , m_window(std::make_unique<Window>("Sandbox", 1920, 1080, m_profiler, m_scene.GetCameraProxy()))
   , m_backend(std::make_unique<Backend>(RenderAPI::kOpengl, *m_resman.get(), m_profiler.render_state.render_stat))
   , m_file_watcher(m_event_queue, *m_resman.get())
+  , m_resource_rs(m_asset_system)
   {
     AV_LOG_INFO("Running avion engine v. " + m_version_engine);
   }
@@ -185,11 +186,8 @@ namespace avion::core::engine
     return entity_id;
   }
 
-  auto Engine::EngineImpl::AddEntityToSceneImpl(std::string_view name, const std::vector<TextureSource>& raw_texture) -> EntityID
+  auto Engine::EngineImpl::AddEntityToSceneImpl(std::string_view name, const std::vector<TextureSource>& textures) -> EntityID
   {
-    using PrimitiveType = modelmanager::detail::PrimitiveType;
-    using namespace std::literals;
-
     if (m_model_manager.Contains(name))
     { 
       auto result = m_model_manager.GetModelID(name); 
@@ -197,10 +195,13 @@ namespace avion::core::engine
 
       if (result.has_value())
       {
+        // PrepareMaterial
+        material::Material material_override = std::move(m_resource_rs.LoadTextures(textures, m_texture_manager, *m_backend));
         std::uint64_t model_id = result.value();
-        auto res = m_scene.CreateEntity(name, model_id);
-        return res;
+        std::uint64_t entiy_id = m_scene.CreateEntity(name, model_id, material_override);
+        return entiy_id;
       }
+      std::unreachable();
     }
 
     std::uint64_t model_id{};
@@ -208,7 +209,7 @@ namespace avion::core::engine
 
     if (IsPrimitiveType(name))
     {
-      model_id = LoadResource(name, GetPrimitiveType(name), raw_texture);
+      model_id = LoadResource(name, GetPrimitiveType(name), textures);
       entity_id = m_scene.CreateEntity(name, model_id);
       return entity_id;
     }
@@ -254,13 +255,7 @@ namespace avion::core::engine
   {
     using FsPath = resman::ResourceManager::FsPath;
     
-    std::uint64_t model_id{};
-    auto path = m_asset_system.GetPathByFile(name_resource);
-    if (path)
-    {
-      const char* full_path = path.value().c_str();
-      model_id = m_resource_rs.PrepareResource(name_resource, full_path, *m_backend, m_model_manager, m_texture_manager);
-    }
+    std::uint64_t model_id = m_resource_rs.PrepareResource(name_resource, *m_backend, m_model_manager, m_texture_manager);
     return model_id;
   }
 
@@ -268,17 +263,17 @@ namespace avion::core::engine
   {
     using PrimitiveType = modelmanager::detail::PrimitiveType;
 
-    std::uint64_t model_id = m_resource_rs.PrepareResource(name, *m_backend, m_model_manager, type);
+    std::uint64_t model_id = m_resource_rs.PrepareResource(name, *m_backend, m_model_manager, m_texture_manager, type);
     assert(!(model_id <= 0) && "Engine::EngineImpl::LoadResource: model id <= 0");
     return model_id;
   }
 
   auto Engine::EngineImpl::LoadResource(std::string_view name, modelmanager::detail::PrimitiveType type, 
-    const std::vector<TextureSource>& raw_texture) -> std::uint64_t
+    const std::vector<TextureSource>& textures) -> std::uint64_t
   {
     using aiPrimitiveType = modelmanager::detail::PrimitiveType;
 
-    std::uint64_t model_id = m_resource_rs.PrepareResource(name, *m_backend, m_model_manager, m_texture_manager, type, raw_texture);
+    std::uint64_t model_id = m_resource_rs.PrepareResource(name, *m_backend, m_model_manager, m_texture_manager, type, textures);
     assert(!(model_id <= 0) && "Engine::EngineImpl::LoadResource: model id <= 0");
     return model_id;
   }

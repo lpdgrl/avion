@@ -1,3 +1,5 @@
+#include <filesystem>
+
 #include "AvionEngineCore/core/engine.hpp"
 
 #include "AvionEngineCore/core/scene.hpp"
@@ -21,6 +23,8 @@
 #include "AvionEngineCore/core/RenderSubsystem/ResourceRenderSubsystem.hpp"
 
 #include "AvionEngineCore/core/SceneSubsystem/SceneWrapper.hpp"
+
+namespace fs = std::filesystem;
 
 namespace avion::core::engine
 {
@@ -110,9 +114,9 @@ namespace avion::core::engine
     // ************************************************* 
 
     AV_ATTR_NODISCARD 
-    auto AddEntityToSceneImpl(std::string_view) -> EntityID;
+    auto AddEntityToSceneImpl(std::string_view name) -> EntityID;
     AV_ATTR_NODISCARD
-    auto AddEntityToSceneImpl(std::string_view, const std::vector<TextureSource>& raw_texture) -> EntityID;
+    auto AddEntityToSceneImpl(std::string_view name, const std::vector<TextureSource>& textures) -> EntityID;
 
     AV_ATTR_NODISCARD
     auto RemoveEntityFromSceneImpl(EntityID id) -> bool;

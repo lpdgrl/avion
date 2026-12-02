@@ -46,10 +46,9 @@ namespace avion::core::engine
     return result;
   }
 
-  auto Engine::AddEntityToScene(std::string_view name, 
-    const std::vector<modelmanager::detail::TextureSource>& raw_texture) -> std::uint64_t
+  auto Engine::AddEntityToScene(std::string_view name, const std::vector<modelmanager::detail::TextureSource> textures) -> std::uint64_t
   {
-    return m_impl->AddEntityToSceneImpl(name, raw_texture);
+    return m_impl->AddEntityToSceneImpl(name, textures);
   }
 
   auto Engine::RemoveEntityFromScene(std::uint64_t id) -> bool

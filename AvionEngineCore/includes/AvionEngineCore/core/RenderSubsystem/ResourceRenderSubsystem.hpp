@@ -21,13 +21,20 @@ namespace avion::core
     }
     class ModelManager;
   }
+
   namespace texturemanager
   {
     class TextureManager;
   }
+
   namespace material
   {
     struct Material;
+  }
+
+  namespace resman
+  {
+    class AssetSystem;
   }
 }
 
@@ -52,7 +59,7 @@ namespace avion::core::rendersubsystem
   class ResourceRenderSubsystem
   {
     public:
-      ResourceRenderSubsystem() = default;
+      ResourceRenderSubsystem(const resman::AssetSystem& asset_system);
 
       ResourceRenderSubsystem(const ResourceRenderSubsystem& other) = delete;
       ResourceRenderSubsystem(ResourceRenderSubsystem&& other) = delete;
@@ -61,41 +68,34 @@ namespace avion::core::rendersubsystem
 
       ~ResourceRenderSubsystem() = default;
 
-      AV_ATTR_NODISCARD
-      auto PrepareResource(std::string_view name_resource, std::string_view path_to_resource, 
-        api::backend::Backend& backend, 
-        mdm::ModelManager& mm, 
-        txm::TextureManager& tm) -> std::uint64_t;
+      AV_ATTR_NODISCARD auto PrepareResource(std::string_view name_resource, 
+        api::backend::Backend& backend, mdm::ModelManager& mm, txm::TextureManager& tm) -> std::uint64_t;
 
-      AV_ATTR_NODISCARD
-      auto PrepareResource(std::string_view name, bcknd::Backend& backend, mdm::ModelManager& mm, mdm::detail::PrimitiveType type) -> std::uint64_t;
-      AV_ATTR_NODISCARD
-      auto PrepareResource(std::string_view name, bcknd::Backend& backend, mdm::ModelManager& mm, txm::TextureManager& tm, 
-        mdm::detail::PrimitiveType type, const std::vector<mdm::detail::TextureSource>& raw_texture) -> std::uint64_t;
+      AV_ATTR_NODISCARD auto PrepareResource(std::string_view name, bcknd::Backend& backend, 
+        mdm::ModelManager& mm, txm::TextureManager& tm, mdm::detail::PrimitiveType type, 
+        std::optional<std::vector<mdm::detail::TextureSource>> textures = {}) -> std::uint64_t;
 
-      AV_ATTR_NODISCARD
-      auto Get(detail::ModelId model_id) const noexcept -> detail::GpuResource;
-      
-      AV_ATTR_NODISCARD
-      auto Contains(detail::ModelId model_id) const noexcept -> bool;
+      AV_ATTR_NODISCARD auto LoadTextures(const std::vector<mdm::detail::TextureSource>& textures, 
+        txm::TextureManager& tm, bcknd::Backend& backend) -> material::Material;
 
+      AV_ATTR_NODISCARD auto Get(detail::ModelId model_id) const noexcept -> detail::GpuResource;
+      AV_ATTR_NODISCARD auto Contains(detail::ModelId model_id) const noexcept -> bool;
       // Delete gpu resource!!
-      AV_ATTR_NODISCARD
-      auto Remove(detail::ModelId model_id) -> bool;
+      AV_ATTR_NODISCARD auto Remove(detail::ModelId model_id) -> bool;
 
     private:
-      auto LoadCpuModelData(std::string_view path_to_model, 
-        mdm::ModelManager& mm) -> mdm::detail::CpuModelData;
-      
-      auto LoadModelTextures(const std::vector<mdm::detail::TextureSource>& textures, txm::TextureManager& tm, api::backend::Backend& backend) -> material::Material;
-      
-      auto LoadModelTextures(std::string_view parent_path, 
-        std::vector<mdm::detail::TextureSource>& textures, 
-        txm::TextureManager& tm, 
-        api::backend::Backend& backend) -> material::Material;
+      AV_ATTR_NODISCARD auto CreateResource(std::string_view name, mdm::detail::CpuModelData& cpu_data, bcknd::Backend& backend, 
+        txm::TextureManager& tm, mdm::ModelManager& mm) -> std::uint64_t;
+
+      AV_ATTR_NODISCARD auto LoadCpuModelData(std::string_view path_to_model, mdm::ModelManager& mm) -> mdm::detail::CpuModelData;
+
+      auto LoadTexture(const mdm::detail::TextureSource& texture_src, 
+        material::Material& material, bcknd::Backend& backend, txm::TextureManager& tm) -> void; 
 
     private:
+      const resman::AssetSystem& m_asset_system;
       std::unordered_map<std::uint64_t, std::uint64_t> m_gpu_resource_storage;
+
   };
 
 } // namespace avion::core::rendersystem

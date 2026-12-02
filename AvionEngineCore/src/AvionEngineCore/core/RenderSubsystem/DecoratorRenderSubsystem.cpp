@@ -32,17 +32,26 @@ namespace avion::core::rendersubsystem
 
       gfx::Model& model = md.value();
       
-      auto& material = model.GetMaterial();
+      const material::Material *material{};
+      if (item.material_override.has_value())
+      {
+        material = &item.material_override.value();
+      }
+      else 
+      {
+        material = &model.GetMaterial();
+      }
+      
       draw_data.emplace_back(detail::DrawData{
         .transform = item.transform,
         .geometry_data{.gpu_resource = rrs.Get(item.model_id), .mesh_range = model.GetMeshRange()},
         .material_data{
-          .diffuse_material{material.diffuse_texture.data(), material.diffuse_texture.size()},
-          .specular_material{material.specular_texture.data(), material.specular_texture.size()},
-          .emission_material{material.emission_texture.data(), material.emission_texture.size()},
-          .color = material.color,
-          .shininess = material.shininess,
-          .type = material.type
+          .diffuse_material{material->diffuse_texture.data(), material->diffuse_texture.size()},
+          .specular_material{material->specular_texture.data(), material->specular_texture.size()},
+          .emission_material{material->emission_texture.data(), material->emission_texture.size()},
+          .color = material->color,
+          .shininess = material->shininess,
+          .type = material->type
         }
       });
     }

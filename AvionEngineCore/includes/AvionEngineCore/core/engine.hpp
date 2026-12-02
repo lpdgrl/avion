@@ -4,8 +4,11 @@
 #include <memory>
 #include <string_view>
 #include <cstdint>
+#include <filesystem>
 
 #include "AvionEngineCore/macro.h"
+
+namespace fs = std::filesystem;
 
 // Forward declaration
 namespace avion::api::backend
@@ -121,8 +124,8 @@ namespace avion::core::engine
     private:
       friend class scene::SceneWrapper;
       AV_ATTR_NODISCARD auto AddEntityToScene(std::string_view) -> std::uint64_t;
-      AV_ATTR_NODISCARD auto AddEntityToScene(std::string_view, 
-        const std::vector<modelmanager::detail::TextureSource>& raw_texture) -> std::uint64_t;
+      AV_ATTR_NODISCARD
+      auto AddEntityToScene(std::string_view name, const std::vector<modelmanager::detail::TextureSource> textures) -> std::uint64_t;
       AV_ATTR_NODISCARD auto RemoveEntityFromScene(std::uint64_t id) -> bool;
 
       struct EngineImpl;

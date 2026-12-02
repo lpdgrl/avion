@@ -415,11 +415,31 @@ namespace avion::core {
   }
 
   auto Scene::CreateEntity(std::string_view name, ModelID model_id) -> std::uint64_t
+  {    
+    std::optional<material::Material> mat;
+    auto entity_id = CreateEntity(name, model_id, gfx::Transform(), mat);
+
+    return entity_id;
+  }
+  auto Scene::CreateEntity(std::string_view name, ModelID model_id, material::Material material_override) -> std::uint64_t
+  {
+    std::optional<material::Material> mat(std::move(material_override));
+    auto entity_id = CreateEntity(name, model_id, gfx::Transform(), mat);
+    return entity_id;
+  }
+
+  auto Scene::CreateEntity(std::string_view name, ModelID model_id, gfx::Transform transform, std::optional<material::Material>& mat) -> std::uint64_t
   {
     auto entity_id = m_mi_counter.GetValueAfterIncrease();
-    std::optional<material::Material> mat;
-    m_entities.emplace_back(entity_id, gfx::Transform(), mat, name.data());
-    m_entity_models.try_emplace(entity_id, model_id);
+
+    m_entities.emplace_back(entity_id, transform, std::move(mat), name.data());
+    auto [_, inserted] = m_entity_models.try_emplace(entity_id, model_id);
+
+    if (!inserted)
+    {
+      std::unreachable();
+    }
+
     return entity_id;
   }
 

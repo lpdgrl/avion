@@ -174,6 +174,7 @@ namespace avion::core {
     ~Scene();
 
     AV_ATTR_NODISCARD auto CreateEntity(std::string_view name, ModelID model_id) -> std::uint64_t;
+    AV_ATTR_NODISCARD auto CreateEntity(std::string_view name, ModelID model_id, material::Material) -> std::uint64_t;
     AV_ATTR_NODISCARD auto RemoveEntity(scene::EntityID id) -> bool;
     AV_ATTR_NODISCARD auto AddAttribute(scene::EntityID id, scene::Attribute attribute) -> bool;
     AV_ATTR_NODISCARD auto RemoveAttribute(scene::EntityID id, scene::Attribute attribute) -> bool;
@@ -192,7 +193,6 @@ namespace avion::core {
     decltype(auto)         GetAttribute(this Self& self, scene::EntityID id) noexcept;
     
     AV_ATTR_NODISCARD auto GetModelID(scene::EntityID id) const noexcept -> std::optional<ModelID>;
-
     AV_ATTR_NODISCARD auto HasAttribute(scene::EntityID id, scene::Attribute attribute) const noexcept -> bool;
     
     auto DeleteScene() noexcept -> void;
@@ -206,25 +206,21 @@ namespace avion::core {
     CameraProxy& GetCameraProxy() noexcept { return m_camera.GetProxy(); }
 
   private:
+    AV_ATTR_NODISCARD auto CreateEntity(std::string_view name, ModelID model_id, gfx::Transform transform, std::optional<material::Material>& mat) -> std::uint64_t;
     AV_ATTR_NODISCARD auto RemoveAllAttributesEntity(scene::EntityID id) noexcept -> bool;
-
     AV_ATTR_NODISCARD auto HasAnyAttributes(scene::EntityID id) const noexcept -> bool;
 
     template <typename Attribute>
-    AV_ATTR_NODISCARD
-    auto RemoveAttribute(scene::EntityID id) -> bool;
+    AV_ATTR_NODISCARD auto RemoveAttribute(scene::EntityID id) -> bool;
 
     template <typename Attribute>
-    AV_ATTR_NODISCARD
-    auto ApplyAttribute(scene::EntityID id) -> bool;
+    AV_ATTR_NODISCARD auto ApplyAttribute(scene::EntityID id) -> bool;
 
     template <typename ContainerType, typename ComponentMap = std::remove_const_t<const ContainerType>>
-    AV_ATTR_NODISCARD
-    decltype(auto) FindInComponentMap(scene::EntityID id, ComponentMap& map) const;
+    AV_ATTR_NODISCARD decltype(auto) FindInComponentMap(scene::EntityID id, ComponentMap& map) const;
 
     template <typename Tp, typename Self>
-    AV_ATTR_NODISCARD
-    auto& GetAttribStorage(this Self& self) noexcept;
+    AV_ATTR_NODISCARD auto& GetAttribStorage(this Self& self) noexcept;
   };
 
   template <typename Attribute>

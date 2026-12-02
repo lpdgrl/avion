@@ -41,12 +41,12 @@ void App::Update()
     entity_backpack.value().transform.position = glm::vec3(r, 0.f, 0.f);
   }
 
-  auto entity_backpack1 = m_scene.GetEntity(5);
-  if (entity_backpack1)
-  {
-    auto r = std::sin(2.f) * glfwGetTime();
-    entity_backpack1.value().transform.position = glm::vec3(r, 0.f, 0.f);
-  }
+  // auto entity_backpack1 = m_scene.GetEntity(5);
+  // if (entity_backpack1)
+  // {
+  //   auto r = std::sin(2.f) * glfwGetTime();
+  //   entity_backpack1.value().transform.position = glm::vec3(r, 0.f, 0.f);
+  // }
   // auto result = m_scene.GetAttribute<avion::core::light::PointLight>(2);
   // if (result)
   // {
@@ -90,7 +90,7 @@ int main([[maybe_unused]] int argc, [[maybe_unused]] char** argv)
     auto point_light = scene_wrapper.AddEntityToScene(engine, "cube.obj");
     auto r = scene_wrapper.AddAttributeToEntity(point_light, avion::core::scene::Attribute::PointLight);
     
-    std::vector<avion::core::modelmanager::detail::TextureSource> raw_texture = 
+    const std::vector<avion::core::modelmanager::detail::TextureSource> raw_texture = 
     {
       {
       .type = avion::core::modelmanager::detail::TextureSource::TextureType::kDiffuse, 
@@ -98,18 +98,24 @@ int main([[maybe_unused]] int argc, [[maybe_unused]] char** argv)
       },
     };
 
-    auto pyramid_id = scene_wrapper.AddEntityToScene(engine, "cube", raw_texture);
-    auto pyramid_entity = scene_wrapper.GetEntity(pyramid_id);
-    if (pyramid_entity)
+    auto cube_id = scene_wrapper.AddEntityToScene(engine, "cube", raw_texture);
+    auto cube_entity = scene_wrapper.GetEntity(cube_id);
+    if (cube_entity)
     {
-      pyramid_entity.value().transform.position = glm::vec3(0.f, 3.f, 0.f);
+      cube_entity.value().transform.position = glm::vec3(0.f, 3.f, 0.f);
     }
 
-    pyramid_id = scene_wrapper.AddEntityToScene(engine, "cube", raw_texture);
-    pyramid_entity = scene_wrapper.GetEntity(pyramid_id);
-    if (pyramid_entity)
+    cube_id = scene_wrapper.AddEntityToScene(engine, "plane", {
+      {   
+        .type = avion::core::modelmanager::detail::TextureSource::TextureType::kDiffuse, 
+        .path = "/home/lpdgrl/Project/code/avion/assets/textures/grass.png"
+      }
+    });
+
+    cube_entity = scene_wrapper.GetEntity(cube_id);
+    if (cube_entity)
     {
-      pyramid_entity.value().transform.position = glm::vec3(2.f, 3.f, 0.f);
+      cube_entity.value().transform.position = glm::vec3(2.f, 3.f, 0.f);
     }
 
     auto backpack1 = scene_wrapper.AddEntityToScene(engine, "backpack.obj");
