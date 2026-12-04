@@ -400,6 +400,7 @@ namespace avion::core {
     // }
     // AV_LOG_ERROR(std::format("Scene::DeleteItem(std::uint32_t id): id = {} isn't exist", id));
     // return false;
+    return false;
   }
 
   auto Scene::DeleteScene() noexcept -> void
@@ -446,6 +447,12 @@ namespace avion::core {
   auto Scene::AddAttribute(scene::EntityID id, scene::Attribute attribute) -> bool
   {
     using namespace scene;
+    if (auto it_entity = m_entity_models.find(id); it_entity == m_entity_models.end())
+    {
+      AV_LOG_INFO(std::format("Scene::AddAttribute: The entity with id {} doesn't exists!", id));
+      return false;
+    }
+
     if (HasAnyAttributes(id))
     {
       AV_LOG_DEBUG("Scene::AddAttribute: The entity with id " + std::to_string(id) + " already has attribute!");

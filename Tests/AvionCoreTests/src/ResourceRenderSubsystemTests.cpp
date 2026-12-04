@@ -1,9 +1,13 @@
 #include <gtest/gtest.h>
 
+#include <string_view>
+
 #include "AvionEngineCore/api/backend/backend.hpp"
 #include "AvionEngineCore/core/RenderSubsystem/ResourceRenderSubsystem.hpp"
 #include "AvionEngineCore/core/ResourceManager/AssetSystem.hpp"
 #include "AvionEngineCore/core/TextureManager/TextureManager.hpp"
+#include "AvionEngineCore/core/ModelManager/ModelManager.hpp"
+
 #include <GLFW/glfw3.h>
 
 namespace
@@ -93,5 +97,33 @@ namespace
     EXPECT_EQ(second.diffuse_texture.front().id, first.diffuse_texture.front().id);
     EXPECT_FALSE(second_cpu_cache.Contains(filename));
     EXPECT_EQ(upload_count, 1u);
+  }
+
+  TEST_F(ResourceRenderSubsystemTest, NonExistentFile)
+  {
+    using namespace avion::core;
+    using avion::api::backend::Backend;
+    using modelmanager::detail::TextureSource;
+    using namespace std::literals;
+
+    const std::filesystem::path assets_dir{AVION_TEST_ASSETS_DIR};
+    ASSERT_TRUE(std::filesystem::is_directory(assets_dir));
+    resman::AssetSystem assets(assets_dir);
+
+    resman::ResourceManager resources(assets_dir.parent_path().string());
+    resources.RegisterResource(resman::ResourceType::kFont, "fonts");
+    resources.RegisterResource(resman::ResourceType::kShader, "shaders");
+
+    RenderStatistics statistics{};
+    Backend backend(Backend::RenderAPI::kOpengl, resources, statistics);
+    backend.Init({});
+
+    std::string_view dummy_resource("models/dummy.obj"sv);
+    rendersubsystem::ResourceRenderSubsystem subsystem(assets);
+    texturemanager::TextureManager textures;
+    modelmanager::ModelManager mm;
+    
+    auto model_id = subsystem.PrepareResource(dummy_resource, backend, mm, textures);
+    EXPECT_EQ(model_id, 0u);
   }
 }

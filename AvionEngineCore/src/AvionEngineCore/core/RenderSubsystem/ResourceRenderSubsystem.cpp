@@ -36,7 +36,9 @@ namespace avion::core::rendersubsystem
       }
       return CreateResource(name_resource, cpu_data, backend, tm, mm);
     }
-    std::unreachable();
+    
+    AV_LOG_ERROR(std::format("ResourceRenderSubsystem::PrepareResource: \"{}\" isn't exist!", name_resource));
+    return 0;
   }
 
   auto ResourceRenderSubsystem::PrepareResource(std::string_view name_resource, bcknd::Backend& backend, 

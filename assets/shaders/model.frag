@@ -97,7 +97,7 @@ void main()
 {
   vec3 normal = normalize(fr_normal);
   vec3 view_dir = normalize(view_pos - fr_frag_position);
-  vec3 result;
+  vec3 result = vec3(0.f);
   
   if (light_type.is_dir_light)
   {  

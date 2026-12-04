@@ -186,6 +186,7 @@ namespace avion::core::engine
     return entity_id;
   }
 
+  // Add entity with user texture
   auto Engine::EngineImpl::AddEntityToSceneImpl(std::string_view name, const std::vector<TextureSource>& textures) -> EntityID
   {
     if (m_model_manager.Contains(name))
@@ -256,6 +257,7 @@ namespace avion::core::engine
     using FsPath = resman::ResourceManager::FsPath;
     
     std::uint64_t model_id = m_resource_rs.PrepareResource(name_resource, *m_backend, m_model_manager, m_texture_manager);
+    assert(!(model_id <= 0) && "Engine::EngineImpl::LoadResource: model id <= 0");
     return model_id;
   }
 

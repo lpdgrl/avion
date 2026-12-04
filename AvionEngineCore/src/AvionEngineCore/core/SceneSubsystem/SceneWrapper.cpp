@@ -30,7 +30,7 @@ namespace avion::core::scene
 
   auto SceneWrapper::RemoveAttributeFromEntity(EntityID id, Attribute attribute) -> bool
   {
-    return false;
+    return m_scene.RemoveAttribute(id, attribute);
   }
 
   auto SceneWrapper::GetEntity(EntityID id) noexcept -> std::optional<Entity&>

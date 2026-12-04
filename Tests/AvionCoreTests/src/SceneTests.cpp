@@ -173,6 +173,8 @@ TEST(Scene, AddAttribute)
 
     EXPECT_FALSE(scene.AddAttribute(entity_id, scene::Attribute::PointLight));
     EXPECT_FALSE(scene.AddAttribute(entity_id, scene::Attribute::DirectionalLight));
+
+    EXPECT_FALSE(scene.AddAttribute(42u, scene::Attribute::PointLight));    
   }
 }
 
