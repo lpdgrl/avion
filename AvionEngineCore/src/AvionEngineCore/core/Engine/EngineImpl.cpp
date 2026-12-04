@@ -75,46 +75,6 @@ namespace avion::core::engine
     m_render_app_container.emplace_back(std::move(u_ptr));
   }
 
-  Engine::EngineImpl::ResManager& Engine::EngineImpl::GetResourceManagerImpl()
-  {
-    return *m_resman.get();
-  }
-
-  Engine::EngineImpl::SceneRenderer& Engine::EngineImpl::GetSceneRendererImpl()
-  {
-    return *m_scene_renderer.get();
-  }
-
-  Scene& Engine::EngineImpl::GetSceneImpl()
-  {
-    return m_scene;
-  }
-
-  Profiler& Engine::EngineImpl::GetProfilerImpl()
-  {
-    return m_profiler;
-  }
-
-  Engine::EngineImpl::Backend& Engine::EngineImpl::GetBackendImpl() 
-  { 
-    return *m_backend.get(); 
-  }
-
-  Engine::EngineImpl::ModelManager& Engine::EngineImpl::GetModelManagerImpl() noexcept
-  {
-    return m_model_manager;
-  }
-
-  auto Engine::EngineImpl::GetSceneWrapperImpl() -> SceneWrapper
-  {
-    return SceneWrapper(m_scene);
-  }
-
-  auto Engine::EngineImpl::GetAssetSystem() noexcept -> AssetSystem&
-  {
-    return m_asset_system;
-  }
-
   void Engine::EngineImpl::LoopImpl()
   {
     while(!m_window->WindowShouldClose())
@@ -129,16 +89,6 @@ namespace avion::core::engine
       m_window->PollEvents();
       m_window->ProcessEvents();
     }
-  }
-
-  Engine::EngineImpl::Window& Engine::EngineImpl::GetWindowImpl() noexcept
-  {
-    return *m_window.get();
-  }
-
-  Engine::EngineImpl::TextureManager& Engine::EngineImpl::GetTextureManagerImpl() noexcept
-  {
-    return m_texture_manager;
   }
 
   void Engine::EngineImpl::ProcessEventsImpl() noexcept
@@ -176,7 +126,7 @@ namespace avion::core::engine
 
     if (IsPrimitiveType(name))
     {
-      model_id = LoadResource(name, GetPrimitiveType(name));
+      model_id = LoadResource(name, GetPrimitiveType(name), {});
       auto res = m_scene.CreateEntity(name, model_id);
       return res;
     }
@@ -254,27 +204,13 @@ namespace avion::core::engine
 
   auto Engine::EngineImpl::LoadResource(std::string_view name_resource) -> std::uint64_t
   {
-    using FsPath = resman::ResourceManager::FsPath;
-    
     std::uint64_t model_id = m_resource_rs.PrepareResource(name_resource, *m_backend, m_model_manager, m_texture_manager);
     assert(!(model_id <= 0) && "Engine::EngineImpl::LoadResource: model id <= 0");
     return model_id;
   }
 
-  auto Engine::EngineImpl::LoadResource(std::string_view name, modelmanager::detail::PrimitiveType type) -> std::uint64_t
+  auto Engine::EngineImpl::LoadResource(std::string_view name, modelmanager::detail::PrimitiveType type, std::optional<std::vector<TextureSource>> textures) -> std::uint64_t
   {
-    using PrimitiveType = modelmanager::detail::PrimitiveType;
-
-    std::uint64_t model_id = m_resource_rs.PrepareResource(name, *m_backend, m_model_manager, m_texture_manager, type);
-    assert(!(model_id <= 0) && "Engine::EngineImpl::LoadResource: model id <= 0");
-    return model_id;
-  }
-
-  auto Engine::EngineImpl::LoadResource(std::string_view name, modelmanager::detail::PrimitiveType type, 
-    const std::vector<TextureSource>& textures) -> std::uint64_t
-  {
-    using aiPrimitiveType = modelmanager::detail::PrimitiveType;
-
     std::uint64_t model_id = m_resource_rs.PrepareResource(name, *m_backend, m_model_manager, m_texture_manager, type, textures);
     assert(!(model_id <= 0) && "Engine::EngineImpl::LoadResource: model id <= 0");
     return model_id;
@@ -288,6 +224,56 @@ namespace avion::core::engine
   auto Engine::EngineImpl::LoadSceneFromJsonImpl(const std::string& name) -> void
   {
     AV_ATTR_MAYBE_UNUSED auto result = m_scene.Import();
+  }
+
+  Engine::EngineImpl::ResManager& Engine::EngineImpl::GetResourceManagerImpl()
+  {
+    return *m_resman;
+  }
+
+  Engine::EngineImpl::SceneRenderer& Engine::EngineImpl::GetSceneRendererImpl()
+  {
+    return *m_scene_renderer;
+  }
+
+  Scene& Engine::EngineImpl::GetSceneImpl()
+  {
+    return m_scene;
+  }
+
+  Profiler& Engine::EngineImpl::GetProfilerImpl()
+  {
+    return m_profiler;
+  }
+
+  Engine::EngineImpl::Backend& Engine::EngineImpl::GetBackendImpl() 
+  { 
+    return *m_backend; 
+  }
+
+  Engine::EngineImpl::ModelManager& Engine::EngineImpl::GetModelManagerImpl() noexcept
+  {
+    return m_model_manager;
+  }
+
+  auto Engine::EngineImpl::GetSceneWrapperImpl() -> SceneWrapper
+  {
+    return SceneWrapper(m_scene);
+  }
+
+  auto Engine::EngineImpl::GetAssetSystem() noexcept -> AssetSystem&
+  {
+    return m_asset_system;
+  }
+
+  Engine::EngineImpl::Window& Engine::EngineImpl::GetWindowImpl() noexcept
+  {
+    return *m_window;
+  }
+
+  Engine::EngineImpl::TextureManager& Engine::EngineImpl::GetTextureManagerImpl() noexcept
+  {
+    return m_texture_manager;
   }
 
   Engine::EngineImpl::Controller& Engine::EngineImpl::GetControllerImpl() noexcept

@@ -25,10 +25,11 @@
         using Model           = gfx::Model;
         using ModelId         = std::uint64_t;
         using ModelMap        = std::unordered_map<ModelId, Model>;
+        using NameModelIdMap  = std::unordered_map<std::string, ModelId, StringHash, std::equal_to<>>;
+
         using Material        = core::material::Material;
         using CpuModelData    = detail::CpuModelData;
-        using NameModelIdMap  = std::unordered_map<std::string, ModelId, StringHash, std::equal_to<>>;
- 
+        
         template <typename Self>
         using ModelReference  = std::reference_wrapper<std::conditional_t<
           std::is_const_v<std::remove_reference_t<Self>>,

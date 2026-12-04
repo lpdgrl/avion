@@ -147,19 +147,12 @@ namespace avion::core::engine
     private:
       void LoopImpl();
       void ProcessEventsImpl() noexcept;
+    
+      AV_ATTR_NODISCARD auto IsPrimitiveType(std::string_view name) const noexcept -> bool;
+      AV_ATTR_NODISCARD auto GetPrimitiveType(std::string_view name) const noexcept -> modelmanager::detail::PrimitiveType;
 
-      AV_ATTR_NODISCARD
-      auto IsPrimitiveType(std::string_view name) const noexcept -> bool;
-      AV_ATTR_NODISCARD
-      auto GetPrimitiveType(std::string_view name) const noexcept -> modelmanager::detail::PrimitiveType;
-
-    // *** PREPARE RESOURCE ***
-      AV_ATTR_NODISCARD
-      auto LoadResource(std::string_view name) -> std::uint64_t; 
-      AV_ATTR_NODISCARD
-      auto LoadResource(std::string_view name, modelmanager::detail::PrimitiveType type) -> std::uint64_t;
-      AV_ATTR_NODISCARD
-      auto LoadResource(std::string_view name, modelmanager::detail::PrimitiveType type, const std::vector<TextureSource>& raw_texture) 
-        -> std::uint64_t;
+    // *** LOAD RESOURCE ***
+      AV_ATTR_NODISCARD auto LoadResource(std::string_view name) -> std::uint64_t; 
+      AV_ATTR_NODISCARD auto LoadResource(std::string_view name, modelmanager::detail::PrimitiveType type, std::optional<std::vector<TextureSource>> textures) -> std::uint64_t;
   };
 }

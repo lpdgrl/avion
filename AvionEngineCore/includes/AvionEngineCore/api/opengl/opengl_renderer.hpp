@@ -104,8 +104,6 @@
         void BindTexture2D(const std::string& shader, const MaterialRange& range, int& number) const noexcept;
         auto BindTexture2D(const TextureHandler handler, int& num_texture) const noexcept -> void;
         
-        
-
       private:
         DepthState    m_depth_state;
         StencilState  m_stencil_state;

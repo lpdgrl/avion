@@ -32,16 +32,8 @@ namespace avion::core::rendersubsystem
 
       gfx::Model& model = md.value();
       
-      const material::Material *material{};
-      if (item.material_override.has_value())
-      {
-        material = &item.material_override.value();
-      }
-      else 
-      {
-        material = &model.GetMaterial();
-      }
-      
+      const material::Material *material = (item.material_override.has_value()) ? &item.material_override.value() : &model.GetMaterial();      
+
       draw_data.emplace_back(detail::DrawData{
         .transform = item.transform,
         .geometry_data{.gpu_resource = rrs.Get(item.model_id), .mesh_range = model.GetMeshRange()},
