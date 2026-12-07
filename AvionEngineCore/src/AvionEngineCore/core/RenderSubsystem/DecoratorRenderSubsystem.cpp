@@ -20,6 +20,23 @@
 
 namespace avion::core::rendersubsystem
 {
+
+  auto UpdateAnimation(const float dt, std::vector<scene::SceneItemRenderable> const& items, mdm::ModelManager& mm) -> void
+  {
+    for (const auto& item : items)
+    {
+      if (auto md = mm.GetModel(item.model_id); md.has_value())
+      {
+        gfx::Model& model = md.value();
+        if (model.HasAnimation())
+        {
+          auto& animator = model.GetAnimator();
+          animator.UpdateAnimation(dt);
+        }
+      }
+    }
+  }
+
   auto SubmitDrawData(std::vector<scene::SceneItemRenderable> const& scene_items, 
     mdm::ModelManager &mm, bcknd::Backend &backend, ResourceRenderSubsystem const& rrs) -> void
   {
@@ -29,9 +46,17 @@ namespace avion::core::rendersubsystem
     for (auto& item : scene_items)
     {
       auto md = mm.GetModel(item.model_id);
+      
+      detail::AnimationData animation_data;
 
       gfx::Model& model = md.value();
-      
+      if (model.HasAnimation())
+      {
+        const auto& animator = model.GetAnimator();
+        animation_data.has_animation = true; 
+        animation_data.bones_matrices = std::move(animator.GetFinalBoneMatrices());
+      }
+
       const material::Material *material = (item.material_override.has_value()) ? &item.material_override.value() : &model.GetMaterial();      
 
       draw_data.emplace_back(detail::DrawData{
@@ -44,7 +69,8 @@ namespace avion::core::rendersubsystem
           .color = material->color,
           .shininess = material->shininess,
           .type = material->type
-        }
+        },
+        .animation_data = std::move(animation_data)
       });
     }
     backend.SubmitDrawData(draw_data);

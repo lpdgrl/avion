@@ -129,8 +129,16 @@ int main([[maybe_unused]] int argc, [[maybe_unused]] char** argv)
     auto e_vampire = scene_wrapper.GetEntity(id_vampire);
     if (e_vampire)
     {
-      e_vampire.value().transform.size = glm::vec3(0.025f, 0.025f, 0.025f);
+      e_vampire.value().transform.size = glm::vec3(1.f, 1.f, 1.f);
       e_vampire.value().transform.position = glm::vec3(5.f, 1.f, 0.f);
+    }
+
+    auto id_dancing_women = scene_wrapper.AddEntityToScene(engine, "dancing.fbx");
+    auto entity_dancing_women = scene_wrapper.GetEntity(id_dancing_women);
+    if (entity_dancing_women.has_value())
+    {
+      entity_dancing_women.value().transform.size = glm::vec3(0.025f, 0.025f, 0.025f);
+      entity_dancing_women.value().transform.position = glm::vec3(10.f, 2.f, 0.f);
     }
 
     engine.AddRenderApp(std::make_unique<App>(scene_wrapper));

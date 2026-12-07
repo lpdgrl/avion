@@ -47,13 +47,13 @@ namespace avion::core::engine
     {
       app_item->Render();
     }
-  
-    auto scene_items = m_scene_renderer->GetDrawItems(m_scene);
-    auto light_data = m_scene_renderer->GetLightItems(m_scene);
+    
+    const auto scene_items = m_scene_renderer->GetDrawItems(m_scene);
+    const auto light_data = m_scene_renderer->GetLightItems(m_scene);
+    const float dt = m_window->GetDeltaTime();
 
-    rendersubsystem::SubmitDrawData(scene_items, 
-      m_model_manager, *m_backend, m_resource_rs);
-
+    rendersubsystem::UpdateAnimation(dt, scene_items, m_model_manager);
+    rendersubsystem::SubmitDrawData(scene_items, m_model_manager, *m_backend, m_resource_rs);
     rendersubsystem::SubmitCameraData(m_scene, *m_backend);
     rendersubsystem::SubmitLightData(light_data, *m_backend);
     

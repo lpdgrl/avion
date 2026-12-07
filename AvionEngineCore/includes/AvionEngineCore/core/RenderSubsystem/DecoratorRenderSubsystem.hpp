@@ -37,6 +37,8 @@ namespace avion::api::backend
 
 namespace avion::core::rendersubsystem
 {
+  auto UpdateAnimation(const float dt, std::vector<scene::SceneItemRenderable> const& items, mdm::ModelManager& mm) -> void;
+
   auto SubmitDrawData(std::vector<scene::SceneItemRenderable> const& scene_items, 
     mdm::ModelManager &mm, bcknd::Backend &backend, ResourceRenderSubsystem const& rrs) -> void;
   auto SubmitCameraData(core::Scene const& scene, bcknd::Backend &backend) -> void;

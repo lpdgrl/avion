@@ -3,9 +3,11 @@
 
 #include "AvionEngineCore/api/opengl/opengl_renderer.hpp"
 
+#include "AvionEngineCore/core/RenderSubsystem/FrameData/DrawData.hpp"
 #include "AvionEngineCore/core/RenderSubsystem/FrameData/GeometryData.hpp"
 #include "AvionEngineCore/core/RenderSubsystem/FrameData/MaterialData.hpp"
 #include "AvionEngineCore/core/RenderSubsystem/FrameData/LightData.hpp"
+#include "AvionEngineCore/core/RenderSubsystem/FrameData/AnimationData.hpp"
 
 namespace avion::api::backend::opengl
 {
@@ -175,6 +177,21 @@ namespace avion::api::backend::opengl
   {
     std::string shader_name("model");
     m_shader_storage.PutData(shader_name, "model", transform.GetMatrix());
+  }
+
+  auto OpenglRenderer::SetAnimation(const AnimationData& data) -> void
+  {
+    std::string shader_name("model");
+    const auto& bones_matrices = data.bones_matrices;
+    
+    m_shader_storage.PutData(shader_name, "has_animation", data.has_animation);
+    if (data.has_animation)
+    {
+      for (std::size_t i{}; i < bones_matrices.size(); ++i)
+      {
+        m_shader_storage.PutData(shader_name, std::format("final_bones_matrices[{}]", i), bones_matrices[i]);
+      }
+    }
   }
 
   auto OpenglRenderer::DrawGeometry(const GeometryData& data) -> void

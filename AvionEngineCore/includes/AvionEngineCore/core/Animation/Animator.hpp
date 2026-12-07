@@ -21,8 +21,7 @@
         auto PlayAnimation(CpuModelData& cpu_model_data) -> void;
         auto CalculateBoneTransform(const AssimpNodeData& node, glm::mat4 parent_transformatin) -> void;
 
-        auto GetFinalBoneMatrices() 
-          -> std::vector<glm::mat4>;
+        auto GetFinalBoneMatrices() const -> std::vector<glm::mat4>;
 
         ~Animator() = default;
         

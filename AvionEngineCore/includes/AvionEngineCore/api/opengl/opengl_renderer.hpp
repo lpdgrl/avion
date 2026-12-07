@@ -17,16 +17,11 @@
     #include "AvionEngineCore/api/opengl/types/OpenglFrameBuffer.hpp"
     #include "AvionEngineCore/api/opengl/types/GLText.hpp"
 
-    #include "AvionEngineCore/core/RenderSubsystem/FrameData/DrawData.hpp"
-
     // TODO: Moving shader to opengl types 
     #include "AvionEngineCore/renderer/shader.hpp"
    
     namespace avion::api::backend::opengl
     {
-      // отрисовывает кадры - draw
-      // изменяет состояние - применяет текущий стейт
-      // создает mesh-буффер 
       class OpenglRenderer final : public IRenderer
       {
       public:
@@ -84,6 +79,7 @@
         auto SetLightData(const LightData& data) -> void override;
         auto SetMaterial(const MaterialData& data, const std::uint8_t render_option) -> void override;
         auto SetTransform(const Transform& transform) -> void override;
+        auto SetAnimation(const AnimationData& data) -> void override;
         auto DrawGeometry(const GeometryData& data) -> void override;
 
         auto UnBindTexture2D(const TextureHandler handler) const noexcept -> void;

@@ -134,8 +134,11 @@ namespace avion::api::backend
       {
         render_option |= detail::g_MaskRenderOption & std::to_underlying(detail::RenderOption::kSolidColorMaterial);
       }
+      
       m_renderer->SetMaterial(data.material_data, render_option);
       m_renderer->SetTransform(data.transform);
+      m_renderer->SetAnimation(data.animation_data);
+
       m_renderer->DrawGeometry(data.geometry_data);
     }
   }

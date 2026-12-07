@@ -13,7 +13,7 @@
     struct LightData;
     struct GeometryData;
     struct MaterialData;
-
+    struct AnimationData;
   }
 
   namespace avion::api::backend
@@ -34,6 +34,7 @@
         using LightData = core::rendersubsystem::detail::LightData;
         using GeometryData = core::rendersubsystem::detail::GeometryData;
         using MaterialData = core::rendersubsystem::detail::MaterialData;
+        using AnimationData = core::rendersubsystem::detail::AnimationData;
         using RenderOption = backend::detail::RenderOption;
 
         IRenderer()  = default;
@@ -60,6 +61,7 @@
         virtual auto SetLightData(const LightData& data) -> void = 0;
         virtual auto SetMaterial(const MaterialData& data, const std::uint8_t render_option) -> void = 0;
         virtual auto SetTransform(const Transform& transform) -> void = 0;
+        virtual auto SetAnimation(const AnimationData& data) -> void = 0;
         virtual auto DrawGeometry(const GeometryData& data) -> void = 0;
         
 

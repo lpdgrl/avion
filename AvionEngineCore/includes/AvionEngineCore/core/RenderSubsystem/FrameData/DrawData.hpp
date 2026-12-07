@@ -4,6 +4,7 @@
 #include "AvionEngineCore/renderer/transform.hpp"
 #include "AvionEngineCore/core/RenderSubsystem/FrameData/GeometryData.hpp"
 #include "AvionEngineCore/core/RenderSubsystem/FrameData/MaterialData.hpp"
+#include "AvionEngineCore/core/RenderSubsystem/FrameData/AnimationData.hpp"
 
 namespace avion::core::rendersubsystem::detail
 {
@@ -12,6 +13,7 @@ namespace avion::core::rendersubsystem::detail
     gfx::Transform transform;
     detail::GeometryData geometry_data;
     detail::MaterialData material_data;
+    detail::AnimationData animation_data;
   };
 
 } // namespace avion::core::rendersubsystem
