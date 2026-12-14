@@ -8,11 +8,14 @@ if (BUILD_EDITOR)
   add_executable(${TEST_PROJECT_NAME} 
       src/editor.cpp
   )
+  
   target_link_libraries(${TEST_PROJECT_NAME} PUBLIC AvionEngineEditor)
 else()
   add_executable(${TEST_PROJECT_NAME}
     src/sandbox.cpp
   )
+  target_compile_definitions(${TEST_PROJECT_NAME} PRIVATE 
+    PROJECT_ROOT="${CMAKE_SOURCE_DIR}")
   target_link_libraries(${TEST_PROJECT_NAME} PUBLIC AvionEngineCore)
 endif()
 target_compile_features(${TEST_PROJECT_NAME} PUBLIC cxx_std_26)

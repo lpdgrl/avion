@@ -69,11 +69,11 @@ namespace
     const std::filesystem::path assets_dir{AVION_TEST_ASSETS_DIR};
     ASSERT_TRUE(std::filesystem::is_directory(assets_dir));
     resman::AssetSystem assets(assets_dir);
-    resman::ResourceManager resources(assets_dir.parent_path().string());
-    resources.RegisterResource(resman::ResourceType::kFont, "fonts");
-    resources.RegisterResource(resman::ResourceType::kShader, "shaders");
+    assets.IndexFiles("fonts");
+    assets.IndexFiles("shaders");
+
     RenderStatistics statistics{};
-    Backend backend(Backend::RenderAPI::kOpengl, resources, statistics);
+    Backend backend(Backend::RenderAPI::kOpengl, assets, statistics);
     backend.Init({});
 
     rendersubsystem::ResourceRenderSubsystem subsystem(assets);
@@ -109,13 +109,11 @@ namespace
     const std::filesystem::path assets_dir{AVION_TEST_ASSETS_DIR};
     ASSERT_TRUE(std::filesystem::is_directory(assets_dir));
     resman::AssetSystem assets(assets_dir);
-
-    resman::ResourceManager resources(assets_dir.parent_path().string());
-    resources.RegisterResource(resman::ResourceType::kFont, "fonts");
-    resources.RegisterResource(resman::ResourceType::kShader, "shaders");
+    assets.IndexFiles("fonts");
+    assets.IndexFiles("shaders");
 
     RenderStatistics statistics{};
-    Backend backend(Backend::RenderAPI::kOpengl, resources, statistics);
+    Backend backend(Backend::RenderAPI::kOpengl, assets, statistics);
     backend.Init({});
 
     std::string_view dummy_resource("models/dummy.obj"sv);

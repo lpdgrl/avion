@@ -19,13 +19,13 @@
 
         auto UpdateAnimation(float dt) -> void;
         auto PlayAnimation(CpuModelData& cpu_model_data) -> void;
-        auto CalculateBoneTransform(const AssimpNodeData& node, glm::mat4 parent_transformatin) -> void;
 
         auto GetFinalBoneMatrices() const -> std::vector<glm::mat4>;
 
         ~Animator() = default;
         
-      protected:
+      private:
+        auto CalculateBoneTransform(const AssimpNodeData& node, glm::mat4 parent_transformatin) -> void;
 
       private:
         CpuModelData& m_cpu_model_data;

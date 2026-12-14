@@ -1,34 +1,25 @@
 #include <filesystem>
 
 #include "AvionEngineCore/core/engine.hpp"
-
 #include "AvionEngineCore/core/scene.hpp"
 #include "AvionEngineCore/core/profiler.hpp"
-
 #include "AvionEngineCore/renderer/scene_renderer.hpp"
-
 #include "AvionEngineCore/api/backend/backend.hpp"
-
 #include "AvionEngineCore/core/window.hpp"
 #include "AvionEngineCore/core/ModelManager/ModelManager.hpp"
 #include "AvionEngineCore/core/TextureManager/TextureManager.hpp"
-
 #include "AvionEngineCore/api/backend/IRenderApp.hpp"
-
 #include "AvionEngineCore/core/Common/EventQueue.hpp"
-
 #include "AvionEngineCore/core/ResourceManager/FileWatcher.hpp"
 #include "AvionEngineCore/core/ResourceManager/AssetSystem.hpp"
-
 #include "AvionEngineCore/core/RenderSubsystem/ResourceRenderSubsystem.hpp"
-
 #include "AvionEngineCore/core/SceneSubsystem/SceneWrapper.hpp"
+#include "AvionEngineCore/core/Config/EngineConfig.hpp"
 
 namespace fs = std::filesystem;
 
 namespace avion::core::engine
 {
-  static const char* root_path = "/home/lpdgrl/Project/code/avion/assets";
   struct Engine::EngineImpl
   {
     static constexpr int kObjectsCreate = 1000;
@@ -40,7 +31,6 @@ namespace avion::core::engine
 
     using Backend             = api::backend::Backend;
     using RenderAPI           = api::backend::detail::RenderAPI;
-    using ResManager          = resman::ResourceManager;
 
     using SceneRenderer       = gfx::SceneRenderer;
     using SceneWrapper        = scene::SceneWrapper;
@@ -61,8 +51,9 @@ namespace avion::core::engine
     using Controller          = avion::controller::Controller;
 
     using ResourceRenderSubsystem = core::rendersubsystem::ResourceRenderSubsystem;
+    using EngineConfig = core::config::EngineConfig;
     
-    EngineImpl();
+    EngineImpl(fs::path root, EngineConfig config);
     EngineImpl(const EngineImpl& other) = delete;
     EngineImpl(EngineImpl&& other) = delete;
 
@@ -74,10 +65,11 @@ namespace avion::core::engine
     // TODO: NOW IT ISN'T SAFE THREAD
     // EventManager        m_event_manager;
     
+    fs::path            m_project_dir;
+    EngineConfig        m_config;
     AssetSystem         m_asset_system;
     TextureManager      m_texture_manager;
     ModelManager        m_model_manager;
-    UPtr<ResManager>    m_resman;
     Scene               m_scene;
     Profiler            m_profiler;
     UPtr<Window>        m_window;
@@ -132,8 +124,7 @@ namespace avion::core::engine
     // *****************  PUBLIC API   ***************** 
     // *****************               ***************** 
     // ************************************************* 
-
-    ResManager&     GetResourceManagerImpl();
+    
     SceneRenderer&  GetSceneRendererImpl();
     Profiler&       GetProfilerImpl();
     Scene&          GetSceneImpl();

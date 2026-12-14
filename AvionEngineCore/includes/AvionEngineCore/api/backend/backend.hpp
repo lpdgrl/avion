@@ -17,6 +17,11 @@
 
   #include "AvionEngineCore/core/Common/EventQueue.hpp"
 
+namespace avion::core::resman
+{
+  class AssetSystem;
+}
+
   namespace avion::api::backend
   {
     namespace detail
@@ -63,7 +68,7 @@
 
         using ShaderStorage   = gfx::ShaderStorage;
 
-        using ResManager      = core::resman::ResourceManager;
+        using AssetSystem     = core::resman::AssetSystem;
         using CpuModelData    = core::modelmanager::detail::CpuModelData;
         using ModelHandler    = core::modelmanager::detail::ModelHandler;
         using VertexModel     = core::modelmanager::detail::Vertex;
@@ -76,7 +81,7 @@
 
 
         Backend() = delete;
-        explicit Backend(RenderAPI api, ResManager& resman, RenderStatistics& rnd_stat);
+        explicit Backend(RenderAPI api, const AssetSystem& asset_system, RenderStatistics& rnd_stat);
 
         Backend(const Backend&) = delete;
         Backend(Backend&&)      = delete;
@@ -135,7 +140,7 @@
         auto ApplyRenderState(const RenderState& state) const noexcept -> void;
 
       private:
-        ResManager& m_resman;
+        const AssetSystem& m_asset_system;
         ShaderStorage m_shader_storage;
         // TODO: It's must be interface class for different api (opengl or vulkan) render
         std::unique_ptr<IRenderer> m_renderer;

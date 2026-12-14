@@ -12,6 +12,7 @@ add_executable(AvionCoreTests
   src/MiCounterTests.cpp
   src/SceneTests.cpp
   src/AssetSystemTests.cpp
+  src/core/config/ConfigTests.cpp
 )
 
 target_compile_definitions(AvionCoreTests PRIVATE AVION_TEST_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets")

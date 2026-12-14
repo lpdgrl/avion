@@ -63,6 +63,7 @@ add_library(${ENGINE_PROJECT_NAME} SHARED
 
   src/AvionEngineCore/core/engine.cpp
   src/AvionEngineCore/core/Engine/EngineImpl.cpp
+  src/AvionEngineCore/core/Config/ConfigUtils.cpp
 
   src/AvionEngineCore/core/scene.cpp
   src/AvionEngineCore/core/texture.cpp

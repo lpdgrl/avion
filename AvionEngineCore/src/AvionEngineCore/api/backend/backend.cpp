@@ -2,10 +2,12 @@
 #include "AvionEngineCore/core/material.hpp"
 #include "AvionEngineCore/macro.h"
 
+#include "AvionEngineCore/core/ResourceManager/AssetSystem.hpp"
+
 namespace avion::api::backend
 {
-  Backend::Backend(RenderAPI api, ResManager& resman, RenderStatistics& rnd_stat)
-  : m_resman(resman)
+  Backend::Backend(RenderAPI api, const AssetSystem& asset_system, RenderStatistics& rnd_stat)
+  : m_asset_system(asset_system)
   , m_api(api)
   , m_render_stat(rnd_stat)
   {
@@ -17,13 +19,13 @@ namespace avion::api::backend
     AV_LOG_DEBUG("Backend::Init()");
     if (m_api == RenderAPI::kOpengl)
     {
-      auto font_path = m_resman.GetResource<ResManager::FsPath>("dejavusans.ttf");
+      auto font_path = m_asset_system.GetPathByFile("dejavusans.ttf");
       if (!font_path.has_value())
       {
         assert(false);
       }
-      m_renderer = std::make_unique<opengl::OpenglRenderer>(m_shader_storage);
-      m_renderer->Init(render_state, font_path.value()->c_str());
+      m_renderer = std::make_unique<opengl::OpenglRenderer>(m_shader_storage); 
+      m_renderer->Init(render_state, font_path.value().string());
       m_current_state = render_state;
       m_default_state = render_state;
     }
@@ -205,56 +207,56 @@ namespace avion::api::backend
 
     m_shader_storage.RegisterShader(
       blocks,
-      m_resman.GetResource<ResManager::FsPath>("block.vert"),
-      m_resman.GetResource<ResManager::FsPath>("block.frag")
+      m_asset_system.GetPathByFile("block.vert"),
+      m_asset_system.GetPathByFile("block.frag")
     );
 
     m_shader_storage.RegisterShader(
       grass,
-      m_resman.GetResource<ResManager::FsPath>("grass.vert"),
-      m_resman.GetResource<ResManager::FsPath>("grass.frag")
+      m_asset_system.GetPathByFile("grass.vert"),
+      m_asset_system.GetPathByFile("grass.frag")
     );
 
     m_shader_storage.RegisterShader(
       select_single_model,
-      m_resman.GetResource<ResManager::FsPath>("select_single_model1.vert"),
-      m_resman.GetResource<ResManager::FsPath>("select_single_model.frag")
+      m_asset_system.GetPathByFile("select_single_model1.vert"),
+      m_asset_system.GetPathByFile("select_single_model.frag")
     );
 
     m_shader_storage.RegisterShader(
       select_single_color,
-      m_resman.GetResource<ResManager::FsPath>("select_single_color.vert"),
-      m_resman.GetResource<ResManager::FsPath>("select_single_color.frag")
+      m_asset_system.GetPathByFile("select_single_color.vert"),
+      m_asset_system.GetPathByFile("select_single_color.frag")
     );
 
     m_shader_storage.RegisterShader(
       model,
-      m_resman.GetResource<ResManager::FsPath>("model.vert"),
-      m_resman.GetResource<ResManager::FsPath>("model.frag")
+      m_asset_system.GetPathByFile("model.vert"),
+      m_asset_system.GetPathByFile("model.frag")
     );
 
     m_shader_storage.RegisterShader(
       simple_light,
-      m_resman.GetResource<ResManager::FsPath>("simple_light.vert"),
-      m_resman.GetResource<ResManager::FsPath>("simple_light.frag")
+      m_asset_system.GetPathByFile("simple_light.vert"),
+      m_asset_system.GetPathByFile("simple_light.frag")
     );
 
     m_shader_storage.RegisterShader(
       normals,
-      m_resman.GetResource<ResManager::FsPath>("normals.vert"),
-      m_resman.GetResource<ResManager::FsPath>("normals.frag")
+      m_asset_system.GetPathByFile("normals.vert"),
+      m_asset_system.GetPathByFile("normals.frag")
     );
 
     m_shader_storage.RegisterShader(
       text,
-      m_resman.GetResource<ResManager::FsPath>("text.vert"),
-      m_resman.GetResource<ResManager::FsPath>("text.frag")
+      m_asset_system.GetPathByFile("text.vert"),
+      m_asset_system.GetPathByFile("text.frag")
     );
 
     m_shader_storage.RegisterShader(
       outliner,
-      m_resman.GetResource<ResManager::FsPath>("outliner.vert"),
-      m_resman.GetResource<ResManager::FsPath>("outliner.frag")
+      m_asset_system.GetPathByFile("outliner.vert"),
+      m_asset_system.GetPathByFile("outliner.frag")
     );
   }
 

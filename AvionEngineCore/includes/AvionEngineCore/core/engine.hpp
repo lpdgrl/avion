@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <filesystem>
 
+#include "AvionEngineCore/core/Config/EngineConfig.hpp"
 #include "AvionEngineCore/macro.h"
 
 namespace fs = std::filesystem;
@@ -29,7 +30,6 @@ namespace avion::core
   
   namespace resman
   {
-    class ResourceManager;
     namespace filewatcher
     {
       class FileWatcher;
@@ -71,12 +71,10 @@ namespace avion::controller
 
 namespace avion::core::engine
 {
-
   class Engine 
   {
     public:
       using Backend             = api::backend::Backend;
-      using ResManager          = resman::ResourceManager;
       using AssetSystem         = resman::AssetSystem;
 
       using SceneRenderer       = gfx::SceneRenderer;
@@ -87,9 +85,11 @@ namespace avion::core::engine
       using TextureManager      = core::texturemanager::TextureManager;
 
       using IRenderApp          = core::common::IRenderApp;
-      using Controller          = avion::controller::Controller;
+      using Controller          = controller::Controller;
+      
+      using EngineConfig        = core::config::EngineConfig;
 
-      Engine();
+      Engine(fs::path root, EngineConfig config);
       Engine(const Engine& other) = delete;
       Engine(Engine&& other) = delete;
 
@@ -110,7 +110,6 @@ namespace avion::core::engine
       auto SaveSceneToJson() -> void;
       auto LoadSceneFromJson(const std::string& name = "scene.json") -> void;
 
-      ResManager&     GetResourceManager();
       SceneRenderer&  GetSceneRenderer(); 
       Profiler&       GetProfiler();
       Scene&          GetScene();

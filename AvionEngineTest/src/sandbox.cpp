@@ -1,7 +1,8 @@
 #include "AvionEngineCore/core/engine.hpp"
+#include "AvionEngineCore/core/Config/ConfigUtils.hpp"
+#include "AvionEngineCore/core/Config/EngineConfig.hpp"
 #include "AvionEngineCore/api/backend/backend.hpp"
 #include "AvionEngineCore/core/window.hpp"
-#include "AvionEngineCore/core/resource_manager.hpp"
 #include "AvionEngineCore/api/backend/IRenderApp.hpp"
 #include "AvionEngineCore/core/scene.hpp"
 #include "AvionEngineCore/core/SceneSubsystem/SceneWrapper.hpp"
@@ -58,19 +59,22 @@ void App::Update()
 
 int main([[maybe_unused]] int argc, [[maybe_unused]] char** argv)
 {
-  using ResourceType = avion::core::resman::ResourceType;
-  using Engine = avion::core::engine::Engine;
-  
+  namespace avc = avion::core;
+  using ResourceType = avc::resman::ResourceType;
+  using Engine = avc::engine::Engine;
+
   try 
   { 
-    Engine engine;
+    const std::filesystem::path project_dir = PROJECT_ROOT;
+    const std::filesystem::path config_dir = "assets/config/engine.cfg";
 
-    engine.GetResourceManager().RegisterResource(ResourceType::kFont, "fonts");
-    engine.GetResourceManager().RegisterResource(ResourceType::kShader, "shaders");
-    // engine.GetResourceManager().RegisterResource(ResourceType::kModel, "models");
+    avion::core::config::EngineConfig engine_config(std::move(
+    avion::core::config::ReadConfig(project_dir / config_dir)));
+    Engine engine(project_dir, engine_config);
 
     engine.GetAssetSystem().IndexFiles("models");
     engine.GetAssetSystem().IndexFiles("shaders");
+    engine.GetAssetSystem().IndexFiles("fonts");
 
     engine.Init();
     engine.GetBackend().SetColorState({1.f, 0.5f, 0.f, 1.f});

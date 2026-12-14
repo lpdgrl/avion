@@ -107,7 +107,7 @@ namespace avion::gfx {
     ShaderStorage() = default;
     
     void RegisterShader(const std::string& name_shader, 
-      const std::optional<Path*> vertex, const std::optional<Path*> fragment
+      const std::optional<Path> vertex, const std::optional<Path> fragment
     ); 
 
     void UnRegisterShader();

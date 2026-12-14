@@ -3,14 +3,16 @@
 
 namespace avion::core::engine
 {
-  Engine::EngineImpl::EngineImpl()
-  : m_asset_system(root_path)
-  , m_resman(std::make_unique<ResManager>(std::filesystem::canonical("/proc/self/exe").c_str()))
+  Engine::EngineImpl::EngineImpl(fs::path root, EngineConfig config)
+  : m_config(std::move(config))
+  , m_project_dir(std::move(root))
+  , m_asset_system(m_project_dir / m_config.resources_root)
   , m_scene(kObjectsCreate)
   , m_scene_renderer(std::make_unique<SceneRenderer>(m_scene))
-  , m_window(std::make_unique<Window>("Sandbox", 1920, 1080, m_profiler, m_scene.GetCameraProxy()))
-  , m_backend(std::make_unique<Backend>(RenderAPI::kOpengl, *m_resman.get(), m_profiler.render_state.render_stat))
-  , m_file_watcher(m_event_queue, *m_resman.get())
+  , m_window(std::make_unique<Window>(m_config.window_title, m_config.window_width, m_config.window_height, 
+      m_profiler, m_scene.GetCameraProxy()))
+  , m_backend(std::make_unique<Backend>(RenderAPI::kOpengl, m_asset_system, m_profiler.render_state.render_stat))
+  , m_file_watcher(m_event_queue)
   , m_resource_rs(m_asset_system)
   {
     AV_LOG_INFO("Running avion engine v. " + m_version_engine);
@@ -224,11 +226,6 @@ namespace avion::core::engine
   auto Engine::EngineImpl::LoadSceneFromJsonImpl(const std::string& name) -> void
   {
     AV_ATTR_MAYBE_UNUSED auto result = m_scene.Import();
-  }
-
-  Engine::EngineImpl::ResManager& Engine::EngineImpl::GetResourceManagerImpl()
-  {
-    return *m_resman;
   }
 
   Engine::EngineImpl::SceneRenderer& Engine::EngineImpl::GetSceneRendererImpl()

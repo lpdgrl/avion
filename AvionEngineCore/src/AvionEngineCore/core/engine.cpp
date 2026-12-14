@@ -4,8 +4,8 @@
 namespace avion::core::engine
 {
 
-  Engine::Engine()
-  : m_impl(std::make_unique<EngineImpl>())
+  Engine::Engine(fs::path root, EngineConfig config)
+  : m_impl(std::make_unique<EngineImpl>(std::move(root), std::move(config)))
   {
 
   }
@@ -70,12 +70,7 @@ namespace avion::core::engine
   {
     return m_impl->GetSceneWrapperImpl();
   }
-
-  Engine::ResManager& Engine::GetResourceManager()
-  {
-    return m_impl->GetResourceManagerImpl();
-  }
-
+  
   Engine::SceneRenderer& Engine::GetSceneRenderer()
   {
     return m_impl->GetSceneRendererImpl();
