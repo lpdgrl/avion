@@ -1,4 +1,4 @@
-#include "../includes/AvionEngineCore/core/texture.hpp"
+#include "AvionEngineCore/core/texture.hpp"
 
 namespace avion::core {
     
@@ -45,7 +45,7 @@ namespace avion::core {
 
     bool Texture::LoadTexture()
     {
-      stbi_set_flip_vertically_on_load(true);
+      stbi_set_flip_vertically_on_load(false);
       if (IsUploaded()) {
           AV_LOG_ERROR("Texture::LoadTexture: texture is already uploaded: " + m_path);
           return false;

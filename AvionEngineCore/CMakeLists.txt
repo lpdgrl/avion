@@ -62,8 +62,10 @@ add_library(${ENGINE_PROJECT_NAME} SHARED
   src/AvionEngineCore/renderer/mesh.cpp
 
   src/AvionEngineCore/core/engine.cpp
+  src/AvionEngineCore/core/Engine/EngineImpl.cpp
+  src/AvionEngineCore/core/Config/ConfigUtils.cpp
+
   src/AvionEngineCore/core/scene.cpp
-  src/AvionEngineCore/core/object.cpp
   src/AvionEngineCore/core/texture.cpp
   src/AvionEngineCore/core/window.cpp
   src/AvionEngineCore/core/light.cpp
@@ -90,6 +92,12 @@ add_library(${ENGINE_PROJECT_NAME} SHARED
   src/AvionEngineCore/core/FileSystem/FileReader.cpp
 
   src/AvionEngineCore/core/ResourceManager/FileWatcher.cpp
+  src/AvionEngineCore/core/ResourceManager/AssetSystem.cpp
+
+  src/AvionEngineCore/core/RenderSubsystem/ResourceRenderSubsystem.cpp
+  src/AvionEngineCore/core/RenderSubsystem/DecoratorRenderSubsystem.cpp
+
+  src/AvionEngineCore/core/SceneSubsystem/SceneWrapper.cpp
 
   src/AvionEngineCore/controller/controller.cpp
 
@@ -125,11 +133,17 @@ target_link_libraries(${ENGINE_PROJECT_NAME}
 )
 
 target_compile_features(${ENGINE_PROJECT_NAME} PUBLIC cxx_std_26)
-# target_compile_options(${ENGINE_PROJECT_NAME} PRIVATE -Wall -Wextra -Wpedantic -Wreoder)
+# target_compile_options(${ENGINE_PROJECT_NAME} PRIVATE -Wall -Wextra -Wpedantic -Wreorder)
 # target_compile_options(${ENGINE_PROJECT_NAME} PRIVATE -O3)
 
 # target_compile_options(${ENGINE_PROJECT_NAME} PRIVATE -fconcepts-diagnostics-depth=4)
 
-message(STATUS "FINAL include dirs:")
-get_target_property(tmp_inc ${ENGINE_PROJECT_NAME} INCLUDE_DIRECTORIES)
-message(STATUS "${tmp_inc}")
+# message(STATUS "FINAL include dirs:")
+# get_target_property(tmp_inc ${ENGINE_PROJECT_NAME} INCLUDE_DIRECTORIES)
+# message(STATUS "${tmp_inc}")
+
+# get_target_property(math_includes
+#     AvionMath INTERFACE_INCLUDE_DIRECTORIES
+# )
+
+# message(STATUS "Math includes: ${math_includes}")

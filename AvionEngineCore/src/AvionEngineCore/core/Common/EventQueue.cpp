@@ -12,10 +12,12 @@ namespace avion::core::common
   std::optional<std::vector<EventQueue::EventChangedFiles>> EventQueue::Consume() noexcept
   {
     std::optional<std::vector<EventChangedFiles>> result;
-    std::vector<EventChangedFiles> v_res;
-    v_res.reserve(m_queue.size());
+    std::vector<EventChangedFiles> events;
 
     std::scoped_lock scope_lock(m_mutex);
+    std::size_t num_el_queue = m_queue.size();
+    events.reserve(num_el_queue);
+
     if (m_queue.empty())
     {
       return result;
@@ -23,10 +25,11 @@ namespace avion::core::common
 
     while (!m_queue.empty())
     {
-      v_res.emplace_back(m_queue.front());
+      events.emplace_back(m_queue.front());
       m_queue.pop_front();
     }
-    result = std::move(v_res);
+
+    result = std::move(events);
     m_is_empty = true;
     return result;
   }

@@ -4,9 +4,8 @@
 namespace avion::core::resman::filewatcher
 {
 
-  FileWatcher::FileWatcher(EventQueue& event_queue, ResourceManager& resman)
+  FileWatcher::FileWatcher(EventQueue& event_queue)
   : m_queue(event_queue)
-  , m_resman(resman)
   , m_worker(std::thread(&FileWatcher::Running, &(*this)))
   {
     
@@ -41,10 +40,10 @@ namespace avion::core::resman::filewatcher
           }
         }
       }
-      if (m_paths.empty())
-      {
-        PathToFileStamp(m_resman.GetShaderPaths());
-      }
+      // if (m_paths.empty())
+      // {
+      //   PathToFileStamp(m_resman.GetShaderPaths());
+      // }
       std::this_thread::sleep_for(5000ms);
     }
   }

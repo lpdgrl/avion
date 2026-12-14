@@ -3,19 +3,24 @@
 
   #include <string>
   #include <cassert>
-  #include <deque>
   #include <vector>
 
   #include "AvionEngineCore/api/backend/RenderItem.hpp"
   #include "AvionEngineCore/api/backend/RenderItem2D.hpp"
   #include "AvionEngineCore/api/backend/renderstate.hpp"
   #include "AvionEngineCore/api/opengl/opengl_renderer.hpp"
+  #include "AvionEngineCore/core/RenderSubsystem/Frame.hpp"
 
   #include "AvionEngineCore/core/resource_manager.hpp"
   #include "AvionEngineCore/core/profiler.hpp"
-  #include "AvionEngineCore/macro.h"
+
 
   #include "AvionEngineCore/core/Common/EventQueue.hpp"
+
+namespace avion::core::resman
+{
+  class AssetSystem;
+}
 
   namespace avion::api::backend
   {
@@ -54,11 +59,16 @@
         using LightSource     = detail::LightSrcRenderable;
         using RenderStatistics = core::RenderStatistics;
 
+        using Frame           = core::rendersubsystem::Frame;
+        using ViewData        = core::rendersubsystem::detail::ViewData;
+        using LightData       = core::rendersubsystem::detail::LightData;
+        using DrawData        = core::rendersubsystem::detail::DrawData;
+
         using RenderableQueue = std::deque<RenderItem>;
 
         using ShaderStorage   = gfx::ShaderStorage;
 
-        using ResManager      = core::resman::ResourceManager;
+        using AssetSystem     = core::resman::AssetSystem;
         using CpuModelData    = core::modelmanager::detail::CpuModelData;
         using ModelHandler    = core::modelmanager::detail::ModelHandler;
         using VertexModel     = core::modelmanager::detail::Vertex;
@@ -71,7 +81,7 @@
 
 
         Backend() = delete;
-        explicit Backend(RenderAPI api, ResManager& resman, RenderStatistics& rnd_stat);
+        explicit Backend(RenderAPI api, const AssetSystem& asset_system, RenderStatistics& rnd_stat);
 
         Backend(const Backend&) = delete;
         Backend(Backend&&)      = delete;
@@ -88,11 +98,15 @@
         void UpdateFrame();
         void ApplyDefaultRenderState();
 
+        // API FOR SUBMIT NEW FRAME DATA
+        auto SubmitDrawData(std::vector<DrawData>& draw_data) noexcept -> void;
+        auto SubmitViewData(ViewData view_data) noexcept -> void;
+        auto SubmitLightData(LightData& light_data) noexcept -> void;
+
         void Draw();
         auto DrawTiles(const std::vector<RenderItem2D>& tiles) -> void;
         auto DrawText(const std::string& text, float x, float y, float scale, glm::vec3 color) -> void;
         auto DrawOutliner(const RenderItem2D& item) noexcept -> void;
-        void SubmitRenderableItem(RenderItem item) noexcept;
 
         // GPU Objects
         ModelHandler CreateModel(CpuModelData& cpu_model_data);
@@ -113,9 +127,6 @@
         bool SetViewportState(ViewportState viewport) noexcept;
         bool SetRenderState() noexcept;
 
-        // // Change projection
-        // template <typename... Args>
-        // void SetProjection(Projection projection, Args&&... args);
         auto SetOrthoProjection(const detail::OrthoProjection& ortho) const noexcept -> void;
         auto SetPerspectiveProjection(detail::PerspectiveProjection perspective) noexcept -> void;
 
@@ -129,7 +140,7 @@
         auto ApplyRenderState(const RenderState& state) const noexcept -> void;
 
       private:
-        ResManager& m_resman;
+        const AssetSystem& m_asset_system;
         ShaderStorage m_shader_storage;
         // TODO: It's must be interface class for different api (opengl or vulkan) render
         std::unique_ptr<IRenderer> m_renderer;
@@ -138,39 +149,12 @@
         RenderState m_default_state;
         RenderAPI m_api;
 
-        RenderableQueue m_renderable_queue;
+        Frame m_curr_frame;
 
         RenderStatistics& m_render_stat;
 
         bool m_is_dirty_state = false;
     };
-
-    // template <typename... Args>
-    // void Backend::SetProjection(Projection projection, Args&&... args)
-    // {
-    //   switch (projection)
-    //   {
-    //     case Projection::kOrthographic:
-    //     {
-    //       detail::OrthoProjection projection(std::forward<Args>(args)...);
-    //       m_renderer->SetOrthoProjection(projection);
-
-    //       break;
-    //     }
-    //     case Projection::kPerspective:
-    //     {
-    //       // detail::PerspectiveProjection projection(std::forward<Args>(args)...);
-    //       // m_renderer->SetPerspectiveProjection(projection);
-          
-    //       // break;
-    //     }
-    //     case Projection::kUnknown:
-    //     {
-    //       AV_LOG_ERROR("Backend::SetProjection: projection is unknown");
-    //       break;
-    //     }
-    //   }
-    // }
   } 
 
 #endif 

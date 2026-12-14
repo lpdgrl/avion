@@ -2,6 +2,14 @@
 #define AVION_CORE_ENGINE_H 1
 
 #include <memory>
+#include <string_view>
+#include <cstdint>
+#include <filesystem>
+
+#include "AvionEngineCore/core/Config/EngineConfig.hpp"
+#include "AvionEngineCore/macro.h"
+
+namespace fs = std::filesystem;
 
 // Forward declaration
 namespace avion::api::backend
@@ -22,16 +30,21 @@ namespace avion::core
   
   namespace resman
   {
-    class ResourceManager;
     namespace filewatcher
     {
       class FileWatcher;
     }
+    class AssetSystem;
   }
 
   namespace modelmanager
   {
     class ModelManager;
+
+    namespace detail
+    {
+      struct TextureSource;
+    }
   }
 
   namespace texturemanager
@@ -44,6 +57,11 @@ namespace avion::core
     class IRenderApp;
     class EventQueue;
   }
+
+  namespace scene
+  {
+    struct SceneWrapper;
+  }
 }
 
 namespace avion::controller
@@ -53,23 +71,25 @@ namespace avion::controller
 
 namespace avion::core::engine
 {
-
   class Engine 
   {
     public:
       using Backend             = api::backend::Backend;
-      using ResManager          = resman::ResourceManager;
+      using AssetSystem         = resman::AssetSystem;
 
       using SceneRenderer       = gfx::SceneRenderer;
+      using SceneWrapper        = scene::SceneWrapper;
 
       using Window              = core::Window;
       using ModelManager        = core::modelmanager::ModelManager;
       using TextureManager      = core::texturemanager::TextureManager;
 
       using IRenderApp          = core::common::IRenderApp;
-      using Controller          = avion::controller::Controller;
+      using Controller          = controller::Controller;
+      
+      using EngineConfig        = core::config::EngineConfig;
 
-      Engine();
+      Engine(fs::path root, EngineConfig config);
       Engine(const Engine& other) = delete;
       Engine(Engine&& other) = delete;
 
@@ -84,12 +104,13 @@ namespace avion::core::engine
       void Shutdown();
 
       void AddRenderApp(std::unique_ptr<IRenderApp>&& u_ptr);
-
+      
+      auto GetSceneWrapper() -> SceneWrapper;
+    
       auto SaveSceneToJson() -> void;
       auto LoadSceneFromJson(const std::string& name = "scene.json") -> void;
 
-      ResManager&     GetResourceManager();
-      SceneRenderer&  GetSceneRenderer();
+      SceneRenderer&  GetSceneRenderer(); 
       Profiler&       GetProfiler();
       Scene&          GetScene();
       Window&         GetWindow() noexcept;
@@ -97,8 +118,15 @@ namespace avion::core::engine
       TextureManager& GetTextureManager() noexcept;
       ModelManager&   GetModelManager() noexcept;
       Controller&     GetController() noexcept;
+      auto            GetAssetSystem() noexcept -> AssetSystem&;
 
     private:
+      friend class scene::SceneWrapper;
+      AV_ATTR_NODISCARD auto AddEntityToScene(std::string_view) -> std::uint64_t;
+      AV_ATTR_NODISCARD
+      auto AddEntityToScene(std::string_view name, const std::vector<modelmanager::detail::TextureSource> textures) -> std::uint64_t;
+      AV_ATTR_NODISCARD auto RemoveEntityFromScene(std::uint64_t id) -> bool;
+
       struct EngineImpl;
       std::unique_ptr<EngineImpl> m_impl;
   };

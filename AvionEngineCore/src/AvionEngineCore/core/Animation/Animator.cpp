@@ -64,7 +64,7 @@ namespace avion::core::animation
     }
   }
 
-  auto Animator::GetFinalBoneMatrices() -> std::vector<glm::mat4>
+  auto Animator::GetFinalBoneMatrices() const -> std::vector<glm::mat4>
   {
     return m_final_bone_matrices;
   }

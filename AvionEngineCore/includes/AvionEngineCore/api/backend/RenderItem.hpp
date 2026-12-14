@@ -1,4 +1,4 @@
-#ifndef AVION_API_BACKEND_RENDER_ITEM_H
+  #ifndef AVION_API_BACKEND_RENDER_ITEM_H
 #define AVION_API_BACKEND_RENDER_ITEM_H 1
 
   #include <span>
@@ -63,7 +63,7 @@
       using MeshRange = std::span<core::modelmanager::detail::MeshRange>;
       using Transform = gfx::Transform;
       using TextureHandler = core::texturemanager::detail::TextureHandler;
-      using MaterialRange = std::span<TextureHandler>;
+      using MaterialRange = std::span<const TextureHandler>;
 
       std::uint8_t render_item_option{};
 

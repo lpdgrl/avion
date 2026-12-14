@@ -28,30 +28,37 @@ namespace avion::gfx {
     glUseProgram(m_program.GetId());
   }
 
-  void Shader::SetBool(const std::string &name, bool value) const
+  void Shader::SetValue(const std::string &name, bool value) const
   {
       glUniform1i(glGetUniformLocation(m_program.GetId(), name.c_str()), (int)value);
   }
 
-  void Shader::SetInt(const std::string &name, int value) const
+  void Shader::SetValue(const std::string &name, int value) const
   {
       glUniform1i(glGetUniformLocation(m_program.GetId(), name.c_str()), value);
   }
 
-  void Shader::SetFloat(const std::string &name, float value) const
+  void Shader::SetValue(const std::string &name, float value) const
   {
       glUniform1f(glGetUniformLocation(m_program.GetId(), name.c_str()), value);
   }
-  void Shader::SetMat4(const std::string &name, glm::mat4& value) const {
+  void Shader::SetValue(const std::string &name, glm::mat4& value) const {
       glUniformMatrix4fv(glGetUniformLocation(m_program.GetId(), name.c_str()), 1, GL_FALSE, glm::value_ptr(value));
   }
 
-  void Shader::SetVec3(const std::string &name, glm::vec3& value) const {
+  void Shader::SetValue(const std::string &name, glm::vec3& value) const {
       glUniform3fv(glGetUniformLocation(m_program.GetId(), name.c_str()), 1, &value[0]);
   }
 
-  void Shader::SetVec4(const std::string& name, glm::vec4& value) const {
+  void Shader::SetValue(const std::string& name, glm::vec4& value) const {
     glUniform4fv(glGetUniformLocation(m_program.GetId(), name.c_str()), 1, &value[0]);
+  }
+
+  void Shader::SetValue (const std::string &name, av::math::vec::Vector3<float>& value) const
+  {
+    // TODO: Add new internal representation to Vector3
+    float raw[3] = {value.x, value.y, value.z};
+    glUniform3fv(glGetUniformLocation(m_program.GetId(), name.c_str()), 1, &raw[0]);
   }
 
   Shader::ShaderProgram Shader::GetID() const noexcept {
@@ -69,19 +76,10 @@ namespace avion::gfx {
 
   void Shader::SetValue(const std::string& name, ParamType value) const
   {
-      if (std::holds_alternative<int>(value)) {
-        SetInt(name, std::get<int>(value));
-      } else if (std::holds_alternative<bool>(value)) {
-        SetBool(name, std::get<bool>(value)); 
-      } else if (std::holds_alternative<float>(value)) {
-        SetFloat(name, std::get<float>(value));
-      } else if (std::holds_alternative<glm::mat4>(value)) {
-        SetMat4(name, std::get<glm::mat4>(value));
-      } else if (std::holds_alternative<glm::vec3>(value)) {
-        SetVec3(name, std::get<glm::vec3>(value));
-      } else if (std::holds_alternative<glm::vec4>(value)) {
-        SetVec4(name, std::get<glm::vec4>(value));
-      }
+    std::visit([&name, this] (auto&& val) 
+    {
+      SetValue(name, val);
+    }, value);
   }
 
   auto Shader::Reload(std::string_view vertex_code, std::string_view fragment_code) -> void
@@ -181,8 +179,8 @@ namespace avion::gfx {
   }
 
   void ShaderStorage::RegisterShader(const std::string& name_shader, 
-    const std::optional<Path*> vertex, 
-    const std::optional<Path*> fragment
+    const std::optional<Path> vertex, 
+    const std::optional<Path> fragment
   )
   {
     if (!vertex.has_value() || !fragment.has_value())
@@ -193,8 +191,8 @@ namespace avion::gfx {
     auto it_sh = m_storage_shaders.find(name_shader);
     if (it_sh == m_storage_shaders.end()) 
     {
-      auto vertex_code = core::filesystem::FileReader::ReadFile(vertex.value()->c_str());
-      auto fragment_code = core::filesystem::FileReader::ReadFile(fragment.value()->c_str());
+      auto vertex_code = core::filesystem::FileReader::ReadFile(vertex.value());
+      auto fragment_code = core::filesystem::FileReader::ReadFile(fragment.value());
       if (vertex_code.empty() || fragment_code.empty())
       {
         AV_LOG_ERROR("ShaderStorage::RegisterShader: name shader " + name_shader + " is not register! Vertex or fragment code empty!");

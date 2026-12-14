@@ -4,18 +4,109 @@
 #include <unordered_map>
 #include <algorithm>
 #include <type_traits>
-#include <deque>
 #include <ranges>
 #include <optional>
+#include <cstdint>
+#include <functional>
 
-#include "AvionEngineCore/core/object.hpp"
-#include "AvionEngineCore/core/ISceneItem.hpp"
 #include "AvionEngineCore/renderer/camera.hpp"
-#include "AvionEngineCore/core/Common/CameraProxy.hpp"
 
-#include "AvionEngineCore/core/ModelManager/ModelManager.hpp"
+#include "AvionEngineCore/core/Common/CameraProxy.hpp"
+#include "AvionEngineCore/core/Common/MiCounter.hpp"
 
 #include "AvionEngineCore/core/Serialization/Detail/EntitySerialize.hpp"
+
+#include "AvionEngineCore/core/SceneSubsystem/Attribute.hpp"
+#include "AvionEngineCore/core/SceneSubsystem/Entity.hpp"
+#include "AvionEngineCore/core/LightSubsystem/Light.hpp"
+
+namespace avion::core::scene::detail
+{
+  inline auto MakeDirectionalLightAttribute() noexcept -> light::DirectionalLight
+  {
+    return light::DirectionalLight{
+      .direction{0.f},
+      .ambient{1.f},
+      .diffuse{1.f},
+      .specular{1.f}
+    };
+  }
+
+  inline auto MakeSpotLightAttribute() noexcept -> light::SpotLight
+  {
+    return light::SpotLight{
+      .position{0.f},
+      .direction{0.f},
+      .ambient{1.f},
+      .diffuse{1.f},
+      .specular{1.f},
+      .constant{1.f},
+      .linear{0.09f},
+      .quadratic{0.032f},
+      .cutoff{0.f},
+      .outer_cutoff{0.f}
+    };
+  }
+
+  inline auto MakePointLightAttribute() noexcept -> light::PointLight
+  {
+    return light::PointLight{
+      .position{0.f, 0.f, 0.f},
+      .ambient{1.f, 1.f, 1.f},
+      .diffuse{1.f, 1.f, 1.f},
+      .specular{1.f, 1.f, 1.f},
+      .constant{1.f},
+      .linear{0.09f},
+      .quadratic{0.032f}
+    };
+  }
+
+  template <typename Attribute>
+  auto MakeLightAttribute()
+  {
+    if constexpr (std::is_same_v<light::PointLight, Attribute>)
+    {
+      return MakePointLightAttribute();
+    }
+    else if constexpr(std::is_same_v<light::DirectionalLight, Attribute>)
+    {
+      return MakeDirectionalLightAttribute();
+    }
+    else if constexpr(std::is_same_v<light::SpotLight, Attribute>)
+    {
+      return MakeSpotLightAttribute();
+    }
+  }
+
+  template <typename F>
+  decltype(auto) DispatchAttributeType(F&& callable, scene::Attribute attribute) noexcept
+  {
+    using namespace core::scene;
+    switch (attribute)
+    {
+      case Attribute::DirectionalLight:
+      {
+        return std::invoke(std::forward<F>(callable), std::type_identity<light::DirectionalLight>{});
+      }
+      case Attribute::PointLight:
+      {
+        return std::invoke(std::forward<F>(callable), std::type_identity<light::PointLight>{});
+      }
+      case Attribute::SpotLight:
+      {
+        return std::invoke(std::forward<F>(callable), std::type_identity<light::SpotLight>{});
+      }
+      case Attribute::Camera:
+      {
+        std::unreachable();
+      }
+      default:
+      {
+        std::unreachable();
+      }
+    }
+  }
+} // namespace avion::core::detail
 
 // Forward declaration
 namespace avion::core::resman
@@ -26,20 +117,53 @@ namespace avion::core::resman
 namespace avion::core {
   class Scene {
   public:
-    using ModelManager  = modelmanager::ModelManager;
-    using TextureManager = texturemanager::TextureManager;
-    using SceneItems    = std::deque<std::unique_ptr<ISceneItem>>;
-    using CacheItems    = std::unordered_map<std::uint32_t, ISceneItem&>;
-    using CacheLightItems = std::vector<LightItem*>;
-    using ResManager    = resman::ResourceManager;
     using Camera        = gfx::Camera;
     using CameraData    = gfx::CameraData;
     using CameraProxy   = common::CameraProxy;
-    using PrimitiveType = modelmanager::detail::PrimitiveType;
     using EntitySerialize = serialization::detail::EntitySerialize;
 
+    using ModelID            = std::uint64_t;
+    using MiCounter          = common::MiCounter<scene::EntityID>;
+    using EntityStorage      = std::vector<scene::Entity>;
+
+    template <typename T>
+    using EntityAttribMap = std::unordered_map<scene::EntityID, T>;
+
+    template <typename Tp>
+    using AttribRef = std::reference_wrapper<Tp>;
+
+    template <typename Self>
+    using EntityRef = std::reference_wrapper<std::conditional_t<
+      std::is_const_v<std::remove_reference_t<Self>>,
+      const scene::Entity,
+      scene::Entity>>;
+    
+    template <typename Self>
+    using EntityStorageRef = std::conditional_t<
+      std::is_const_v<std::remove_reference_t<Self>>,
+      const EntityStorage,
+      EntityStorage>;
+
+    template <typename Self, typename Tp>
+    using AttributeStorageRef = std::vector<std::reference_wrapper<std::conditional_t<
+      std::is_const_v<std::remove_reference_t<Self>>,
+      const Tp,
+      Tp>>>;
+
+  private:
+    MiCounter                                m_mi_counter;
+    EntityStorage                            m_entities;
+    EntityAttribMap<ModelID>                 m_entity_models;
+    EntityAttribMap<light::DirectionalLight> m_attrib_directional_lights;
+    EntityAttribMap<light::PointLight>       m_attrib_point_lights;
+    EntityAttribMap<light::SpotLight>        m_attrib_spot_lights;
+    EntityAttribMap<gfx::Camera>             m_attrib_cameras;
+
+    Camera        m_camera;
+
+  public:
     Scene() = default;
-    explicit Scene(size_t number_object, ModelManager& model_manager, TextureManager& texture_manager);
+    explicit Scene(size_t number_object);
 
     Scene(const Scene& scene) = delete;
     Scene(Scene&& scene) = delete;
@@ -48,158 +172,180 @@ namespace avion::core {
     Scene& operator=(Scene&& scene) = delete;
 
     ~Scene();
+
+    AV_ATTR_NODISCARD auto CreateEntity(std::string_view name, ModelID model_id) -> std::uint64_t;
+    AV_ATTR_NODISCARD auto CreateEntity(std::string_view name, ModelID model_id, material::Material) -> std::uint64_t;
+    AV_ATTR_NODISCARD auto RemoveEntity(scene::EntityID id) -> bool;
+    AV_ATTR_NODISCARD auto AddAttribute(scene::EntityID id, scene::Attribute attribute) -> bool;
+    AV_ATTR_NODISCARD auto RemoveAttribute(scene::EntityID id, scene::Attribute attribute) -> bool;
     
-    [[nodiscard]] auto AddItem(LightType type) -> bool;
-    [[nodiscard]] auto AddItem(const std::string& name) -> bool;
-    [[nodiscard]] auto AddItem(PrimitiveType type) -> bool;
+    template <typename Self>
+    AV_ATTR_NODISCARD auto GetEntity(this Self&& self, scene::EntityID id) noexcept -> std::optional<EntityRef<Self>>;
+
+    template <typename Self>
+    AV_ATTR_NODISCARD auto GetEntities(this Self&& self) noexcept -> EntityStorageRef<Self>&;
+
+    template <typename Tp, typename Self>
+    AV_ATTR_NODISCARD auto GetAttributes(this Self&& self) noexcept -> AttributeStorageRef<Self, Tp>;
+
+    template <typename Tp, typename Self>
+    AV_ATTR_NODISCARD 
+    decltype(auto)         GetAttribute(this Self& self, scene::EntityID id) noexcept;
+    
+    AV_ATTR_NODISCARD auto GetModelID(scene::EntityID id) const noexcept -> std::optional<ModelID>;
+    AV_ATTR_NODISCARD auto HasAttribute(scene::EntityID id, scene::Attribute attribute) const noexcept -> bool;
     
     auto DeleteScene() noexcept -> void;
     auto DeleteItem(std::uint32_t id) noexcept -> bool;
     
-    [[nodiscard]] auto Import() noexcept -> bool;
-    [[nodiscard]] auto Export() const -> bool;
-
-    SceneItems& GetSceneItems();
-    const SceneItems&  GetSceneItems() const noexcept;
-    std::optional<ISceneItem&> GetItem(std::uint32_t id) noexcept;
-
-    CacheLightItems& GetCacheLightItems() noexcept { return m_cache_light_items; }
-    std::uint32_t GetNumberPointLight() const noexcept { return m_number_point_light; }
-    std::uint32_t GetNumberSpotLight() const noexcept { return m_number_spot_light; }
-
-    // template<typename Self>
-    // decltype(auto) GetLight(this Self& self, int id);
+    AV_ATTR_NODISCARD auto Import() noexcept -> bool;
+    AV_ATTR_NODISCARD auto Export() const -> bool;
 
     // Camera interact 
     CameraData GetCameraData() const noexcept;
     CameraProxy& GetCameraProxy() noexcept { return m_camera.GetProxy(); }
 
-    // template <typename Self>
-    // decltype(auto) GetModel(this Self& self, std::uint32_t id, const std::string& filename);
-    // template <typename Self>
-    // decltype(auto) GetModel(this Self& self, std::uint32_t id);
-    // template <typename Self>
-    // decltype(auto) GetModel(this Self& self, const std::string& filename);
-
   private:
-    // factory member func
-    std::unique_ptr<ILight> MakeSourceLight(LightType type) const noexcept; 
+    AV_ATTR_NODISCARD auto CreateEntity(std::string_view name, ModelID model_id, gfx::Transform transform, std::optional<material::Material>& mat) -> std::uint64_t;
+    AV_ATTR_NODISCARD auto RemoveAllAttributesEntity(scene::EntityID id) noexcept -> bool;
+    AV_ATTR_NODISCARD auto HasAnyAttributes(scene::EntityID id) const noexcept -> bool;
 
-    std::uint32_t IncAndGetId() noexcept { return ++m_last_scene_item_id; } 
+    template <typename Attribute>
+    AV_ATTR_NODISCARD auto RemoveAttribute(scene::EntityID id) -> bool;
 
-    // template <typename Self, typename Pred>
-    // decltype(auto) FindModel(this Self& self, Pred&& pred);
+    template <typename Attribute>
+    AV_ATTR_NODISCARD auto ApplyAttribute(scene::EntityID id) -> bool;
 
-  private:
-    ModelManager& m_model_manager;
-    TextureManager& m_texture_manager;
-    SceneItems    m_storage_items;
-    CacheItems    m_cache_items;
-    CacheLightItems m_cache_light_items; 
-    Camera        m_camera;
-    std::uint32_t m_last_scene_item_id{};
-    std::uint32_t m_number_point_light;
-    std::uint32_t m_number_spot_light;
+    template <typename ContainerType, typename ComponentMap = std::remove_const_t<const ContainerType>>
+    AV_ATTR_NODISCARD decltype(auto) FindInComponentMap(scene::EntityID id, ComponentMap& map) const;
+
+    template <typename Tp, typename Self>
+    AV_ATTR_NODISCARD auto& GetAttribStorage(this Self& self) noexcept;
   };
 
-  // template<typename Self>
-  // decltype(auto) Scene::GetLight(this Self& self, int id)
-  // {
-  //   using ReturnType = std::conditional_t<
-  //     std::is_const_v<std::remove_reference_t<Self>>,
-  //     const SceneLight*,
-  //     SceneLight*
-  //   >;
+  template <typename Attribute>
+  AV_ATTR_NODISCARD
+  auto Scene::RemoveAttribute(scene::EntityID id) -> bool
+  {
+    auto& storage = GetAttribStorage<Attribute>();
+    auto count_erase = storage.erase(id);
+    return count_erase > 0 ? true : false;
+  }
 
-  //   auto it = std::find_if(self.source_lights_on_scene_.begin(), self.source_lights_on_scene_.end(), [id](const auto& handler)
-  //     { return handler.id == id; });
+  template <typename Attribute>
+  auto Scene::ApplyAttribute(scene::EntityID id) -> bool
+  {
+    auto& storage = GetAttribStorage<Attribute>();
+    auto [_, result] = storage.try_emplace(id, scene::detail::MakeLightAttribute<Attribute>());
+    return result;
+  }
 
-  //   if (it == self.source_lights_on_scene_.end()) 
-  //   {
-  //     return ReturnType{nullptr};
-  //   }
+  template <typename ContainerType, typename ComponentMap>
+  decltype(auto) Scene::FindInComponentMap(scene::EntityID id, ComponentMap& map) const
+  {
+    using ReturnType = ComponentMap::mapped_type;
+    std::optional<ReturnType> result;
+    auto iter = map.find(id);
+    if (iter == map.end())
+    {
+      AV_LOG_DEBUG("Scene::Find(EntityID, ComponentMap&): id = " + std::to_string(id) + " isn't exists!");
+      return result;
+    }
+    result = iter->second;
+    return result;
+  }
 
-  //   return static_cast<ReturnType>(&(*it));
-  // }
-  
-  // template <typename Self>
-  // decltype(auto) Scene::GetModel(this Self& self, std::uint32_t id, const std::string& filename)
-  // {
-  //   return self.FindModel([id, &filename] (const auto& handler) { return handler->id == id && handler->model.GetFileName() == filename; });
-  // }
+  template <typename Tp, typename Self>
+  auto& Scene::GetAttribStorage(this Self& self) noexcept
+  {
+    if constexpr (std::is_same_v<Tp, light::DirectionalLight>)
+    {
+      return self.m_attrib_directional_lights;
+    }
+    else if constexpr (std::is_same_v<Tp, light::PointLight>)
+    {
+      return self.m_attrib_point_lights;
+    }
+    else if constexpr (std::is_same_v<Tp, light::SpotLight>)
+    {
+      return self.m_attrib_spot_lights;
+    }
+    else if constexpr (std::is_same_v<Tp, gfx::Camera>)
+    {
+      std::unreachable();
+    }
+    else
+    {
+      static_assert(!sizeof(Tp), "GetAttribStorage(): Unsupported attribute type");
+    }
+  }
 
-  // template <typename Self>
-  // decltype(auto) Scene::GetModel(this Self& self, std::uint32_t id)
-  // {
-  //   return self.FindModel([id] (const auto& handler) { return handler->id == id; });
-  // }
+  template <typename Tp, typename Self>
+  decltype(auto) Scene::GetAttribute(this Self& self, scene::EntityID id) noexcept
+  {
+    using RawType = std::conditional_t<
+      std::is_const_v<std::remove_reference_t<Self>>,
+      const Tp,
+      Tp
+    >;
 
-  // template <typename Self>
-  // decltype(auto) Scene::GetModel(this Self& self, const std::string& filename)
-  // {
-  //   return self.FindModel([&filename] (const auto& handler) { return handler->model.GetFileName() == filename; });
-  // }
+    using ReturnType = std::optional<AttribRef<RawType>>;
+    ReturnType result;
 
-  // template <typename Self, typename Pred>
-  // decltype(auto) Scene::FindModel(this Self& self, Pred&& pred)
-  // {
-  //   using ReturnType = std::conditional_t<
-  //     std::is_const_v<std::remove_reference_t<Self>>,
-  //     const ModelHandler*,
-  //     ModelHandler*
-  //   >;
+    decltype(auto) storage = self.template GetAttribStorage<Tp>();
+    auto it = storage.find(id);
+    if (it == std::end(storage))
+    {
+      return result;
+    }
 
-  //   auto it = std::find_if(self.m_models.begin(), self.m_models.end(), std::forward<Pred>(pred));
+    result = AttribRef<RawType>(it->second);
+    return result;
+  }
 
-  //   if (it == self.m_models.end())
-  //   {
-  //     return ReturnType{nullptr};
-  //   }
+  template <typename Self>
+  auto Scene::GetEntity(this Self&& self, scene::EntityID id) noexcept -> std::optional<EntityRef<Self>>
+  {
+    namespace rng = std::ranges;
+    std::optional<EntityRef<Self>> result;
+    
+    auto it = rng::find_if(self.m_entities, [&id] (const scene::Entity& entity) { return entity.entity_id == id; });
+    if (it == std::end(self.m_entities))
+    {
+      AV_LOG_INFO(std::format("The entity with id = {} isn't exists!", id));
+      return result;
+    }
 
-  //   return static_cast<ReturnType>(it->get());
-  // }
+    result = *it;
+    return result;
+  }
+
+  template <typename Self>
+  auto Scene::GetEntities(this Self&& self) noexcept -> EntityStorageRef<Self>&
+  {
+    return self.m_entities;
+  }
+
+
+  template <typename Tp, typename Self>
+  auto Scene::GetAttributes(this Self&& self) noexcept -> AttributeStorageRef<Self, Tp>
+  {
+      AttributeStorageRef<Self, Tp> attribute_ref_storage;
+      decltype(auto) storage = self.template GetAttribStorage<Tp>();
+      attribute_ref_storage.reserve(storage.size());
+      for (auto& [key, value] : storage)
+      {
+        if constexpr (std::is_const_v<std::remove_reference_t<Self>>)
+        {
+          attribute_ref_storage.emplace_back(std::cref(value));
+        } 
+        else 
+        {
+          attribute_ref_storage.emplace_back(std::ref(value));
+        }
+      }
+      return attribute_ref_storage;
+  }
 
 } // namespace avion::core
 
-namespace avion::core::detail
-{
-  template <typename T>
-  constexpr std::string TypeObjectToString(T type)
-  { 
-    using LightType = core::LightType;
-  
-    std::string result;
-    if constexpr (std::is_same_v<T, LightType>)
-    {
-      switch(type)
-      {
-        case LightType::kDirLight:
-        {
-          result = "DirLight";
-          break;
-        }
-        case LightType::kPointLight:
-        {
-          result = "PointLight";
-          break;
-        }
-        case LightType::kSpotLight:
-        {
-          result = "SpotLight";
-          break;
-        }
-        case LightType::kSimpleLight:
-        {
-          result = "SimpleLight";
-          break;
-        }
-        case LightType::kUnknownLight:
-        {
-          result = "UnknownLight";
-          break;
-        }
-      }
-    }
-    return result;
-  }
-} // namespace avion::core::detail

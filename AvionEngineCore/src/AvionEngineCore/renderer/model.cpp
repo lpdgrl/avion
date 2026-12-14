@@ -8,7 +8,6 @@ namespace avion::gfx
   : m_filename(filename)
   , m_file_extension(extension)
   , m_cpu_model_data(cpu_model_data)
-  , m_transform{.position{0.f, 0.f, 0.f}, .size{0.005f}, .value_rotate{0.f}, .axis = AxisRotate::NONE}
   , m_material(material)
   , m_animator(m_cpu_model_data)
   , m_has_animation(has_animation)
@@ -20,7 +19,6 @@ namespace avion::gfx
   : m_filename(filename)
   , m_file_extension(other.m_file_extension)
   , m_cpu_model_data(other.m_cpu_model_data)
-  , m_transform(other.m_transform)
   , m_material(other.m_material)
   , m_animator(m_cpu_model_data)
   , m_has_animation(other.m_has_animation)
@@ -32,7 +30,6 @@ namespace avion::gfx
   : m_filename(other.m_filename)
   , m_file_extension(other.m_file_extension)
   , m_cpu_model_data(other.m_cpu_model_data)
-  , m_transform(other.m_transform)
   , m_material(other.m_material)
   , m_animator(other.m_animator)
   , m_has_animation(other.m_has_animation)
@@ -44,7 +41,6 @@ namespace avion::gfx
   : m_filename(std::move(other.m_filename))
   , m_file_extension(std::move(other.m_file_extension))
   , m_cpu_model_data(std::move(other.m_cpu_model_data))
-  , m_transform(std::move(other.m_transform))
   , m_material(std::move(other.m_material))
   , m_animator(std::move(other.m_animator))
   , m_has_animation(other.m_has_animation)
@@ -89,7 +85,6 @@ namespace avion::gfx
     swap(m_filename, other.m_filename);
     swap(m_file_extension, other.m_file_extension);
     swap(m_cpu_model_data, other.m_cpu_model_data);
-    swap(m_transform, other.m_transform);
     swap(m_material, other.m_material);
     swap(m_has_animation, other.m_has_animation);
   }
@@ -102,16 +97,6 @@ namespace avion::gfx
   auto Model::GetFileExtension() const noexcept -> std::string
   {
     return m_file_extension;
-  }
-
-  Transform& Model::GetTransform() noexcept
-  {
-    return m_transform;
-  }
-
-  const Transform& Model::GetTransform() const noexcept
-  {
-    return m_transform;
   }
 
   Model::CpuModelData& Model::GetCpuModelData() noexcept 

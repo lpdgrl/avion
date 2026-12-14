@@ -14,8 +14,8 @@
     {
       public:
         using PrimitiveType = detail::PrimitiveType;
-        using CpuModelData     = detail::CpuModelData;
-        using Vertex   = detail::Vertex;
+        using CpuModelData  = detail::CpuModelData;
+        using Vertex        = detail::Vertex;
 
 
         static CpuModelData Make(PrimitiveType type) noexcept;
